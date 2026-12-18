@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPU Fetch-Execute Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday study tool for CIE 9618 section 4.1: exact, exam-ready, nothing decorative
+   IDEA a textbook CPU block diagram that actually runs: registers, buses and memory change on every clock tick
+   PICTURE the machine: mint processor (CU, clock, ALU, registers), the three buses, main memory and I/O ports
+   COLOUR white ground, black ink, mint #b8f5d0 processor field and active-path highlight; night black with mint ink
+   TYPE Space Grotesk 700 for titles and register values, Inter for text, JetBrains Mono for RTN and memory
+   LAYOUT laptop: machine left, narration and controls right; below 1100px narration on top; then syllabus notes */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#575757,#a3a3a3);--rule:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f4f4f4,#151515);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--hot:light-dark(#b8f5d0,#1d3d2b);--err:light-dark(#b3261e,#ff8a80);--warn:light-dark(#9a5b00,#ffc46b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:20px}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1440px;margin:0 auto}
+header{padding-top:clamp(20px,3vw,36px);padding-bottom:12px}
+h1{font:700 clamp(32px,4.2vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px 0 14px;scrollbar-width:thin}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:6px 12px;border:1.5px solid var(--rule);border-radius:99px}
+nav.scroll a:hover{border-color:var(--ink)}
+h2{font:700 clamp(26px,3vw,34px)/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.015em;margin:0 0 6px;text-wrap:balance}
+h3{font:700 18px/1.25 "Space Grotesk",Inter,sans-serif;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button.primary:hover{background:color-mix(in srgb,var(--ink) 82%,var(--bg))}
+button:disabled{opacity:.4;cursor:default}
+select,input[type=text]{height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--fink);outline-offset:2px}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+/* simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:22px;align-items:start;padding-bottom:20px}
+.side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+.card{border:1.5px solid var(--ink);border-radius:12px;padding:14px}
+.stages{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.stages span{font-size:13px;font-weight:600;padding:3px 8px;border-radius:6px;border:1.5px solid var(--rule);color:var(--mute)}
+.stages span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stages span.int.on{background:var(--warn);border-color:var(--warn);color:var(--bg)}
+.rtn{font:600 clamp(18px,2vw,22px)/1.3 "JetBrains Mono",monospace;margin:0 0 8px;overflow-wrap:anywhere}
+.say{margin:0;font-size:15.5px}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns .primary{flex:1 1 7em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.l{font-size:14px;font-weight:600;display:block;margin:0 0 4px}
+.irq select{flex:1 1 12em}
+.irq input{width:4.5em;text-align:center}
+.trace{list-style:none;margin:0;padding:0;font:13.5px/1.5 "JetBrains Mono",monospace}
+.trace li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px;padding:3px 0;border-top:1px solid var(--rule)}
+.trace li span:first-child{color:var(--mute);font-family:Inter,sans-serif;font-size:12.5px}
+.trace li:last-child{font-weight:600}
+.machine{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"cpu mem" "bus bus" "io io";gap:14px}
+.cpu{grid-area:cpu;background:var(--field);color:var(--fink);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-content:start}
+.cpu>h3{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cpu>h3 small{font:400 13px Inter,sans-serif}
+.unit{background:var(--cell);color:var(--ink);border-radius:10px;padding:10px 12px;border:2px solid transparent;transition:border-color .2s,background .2s}
+.unit.on{border-color:var(--fink);box-shadow:0 0 0 3px var(--hot)}
+.unit b{font:700 15px "Space Grotesk",Inter,sans-serif;display:block}
+.unit .u{font-size:14px;color:var(--mute);min-height:1.5em}
+.unit .u.live{color:var(--ink);font-weight:600}
+.clk{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:4px}
+.pulse{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.pulse.t{background:var(--ink)}
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;margin-top:6px;font-weight:600}
+.flag i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);display:inline-block}
+.flag.up i{background:var(--warn);border-color:var(--warn)}
+.flag.up{color:var(--warn)}
+.regs{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reg{background:var(--cell);color:var(--ink);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid transparent;transition:background .25s,border-color .25s}
+.reg.chg{background:var(--hot);border-color:var(--ink)}
+.rn b{font:700 15px "JetBrains Mono",monospace;display:block}
+.rn span{font-size:12.5px;color:var(--mute);display:block;line-height:1.25}
+.rv{font:700 21px/1.1 "Space Grotesk",Inter,sans-serif;text-align:right;white-space:nowrap}
+.reg.sr{grid-column:1/-1}
+.flags{display:flex;gap:4px}
+.flags span{display:grid;place-items:center;width:44px;border:1.5px solid var(--rule);border-radius:6px;font:600 13px "JetBrains Mono",monospace;line-height:1.2;padding:2px 0}
+.flags span em{font:700 17px "Space Grotesk",sans-serif;font-style:normal}
+.mem{grid-area:mem;border:1.5px solid var(--ink);border-radius:14px;padding:12px 0 4px;display:flex;flex-direction:column;max-height:640px}
+.mem h3{padding:0 12px 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mem h3 small{font:400 13px Inter,sans-serif;color:var(--mute)}
+.mlist{overflow:auto;font:13.5px/1.35 "JetBrains Mono",monospace;position:relative}
+.mg{font:600 12px Inter,sans-serif;color:var(--mute);padding:8px 12px 3px;border-top:1px solid var(--rule)}
+.mr{display:grid;grid-template-columns:3em 6.6em minmax(0,1fr);gap:8px;padding:4px 12px;border-left:4px solid transparent}
+.mr .a{color:var(--mute)}
+.mr .v{font-weight:600;white-space:nowrap}
+.mr .n{font-family:Inter,sans-serif;font-size:12.5px;color:var(--mute)}
+.mr.pc{border-left-color:var(--ink)}
+.mr.rd{background:var(--hot)}
+.mr.wr{background:var(--hot);box-shadow:inset 0 0 0 2px var(--ink)}
+.tag{font:700 10.5px Inter,sans-serif;background:var(--ink);color:var(--bg);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.bus{grid-area:bus;display:grid;gap:8px}
+.lane{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:10px;align-items:center}
+.lane .bl b{display:block;font:700 15px "Space Grotesk",Inter,sans-serif}
+.lane .bl span{font-size:12.5px;color:var(--mute)}
+.wire{position:relative;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font:600 13px Inter,sans-serif;background:var(--soft);border:2px solid var(--rule);transition:background .2s,border-color .2s}
+.wire .end{color:var(--mute);font-size:12.5px}
+.wire .val{font:600 14px "JetBrains Mono",monospace;padding:2px 10px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.wire.on{background:var(--hot);border-color:var(--ink)}
+.wire.on .val{background:var(--ink);color:var(--bg)}
+.wire.on .end{color:var(--ink)}
+.io{grid-area:io;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dev{border:1.5px solid var(--rule);border-radius:10px;padding:10px 12px;transition:border-color .2s,background .2s}
+.dev.on{border-color:var(--ink);background:var(--hot)}
+.dev b{font:700 15px "Space Grotesk",Inter,sans-serif}
+.dev small{display:block;font-size:12.5px;color:var(--mute)}
+.dev .d{font:600 14px "JetBrains Mono",monospace;margin-top:4px;min-height:1.4em;overflow-wrap:anywhere}
+/* notes */
+.notes section{padding:clamp(28px,4vw,48px) 0;border-top:3px solid var(--ink)}
+.lead{font-size:17px;max-width:72ch;margin:0 0 18px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.box{border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px}
+.box h3{margin-bottom:6px}
+.box p,.box ul,.box ol{margin:6px 0 0;font-size:15.5px}
+.box ul,.box ol,.notes ul,.notes ol{padding-left:1.2em}
+.notes li{margin:3px 0}
+.minted{background:var(--field);color:var(--fink);border-color:transparent}
+.minted p,.minted li{color:var(--fink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+td code{white-space:nowrap;font-weight:600}
+.vn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 18px}
+.vn div{background:var(--field);color:var(--fink);border-radius:10px;padding:12px}
+.vn b{font:700 26px/1 "Space Grotesk",sans-serif;display:block;margin-bottom:4px}
+.rtnlist{list-style:none;padding:0;margin:0;counter-reset:s}
+.rtnlist li{display:grid;grid-template-columns:2em minmax(0,15em) minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.rtnlist li::before{counter-increment:s;content:counter(s);font:700 20px "Space Grotesk",sans-serif}
+.rtnlist code{font-size:16px;font-weight:600}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.ctl2{display:grid;gap:14px}
+.ctl2 label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.ctl2 label span{display:flex;justify-content:space-between;gap:8px}
+.ctl2 output{font-family:"JetBrains Mono",monospace}
+input[type=range]{width:100%;accent-color:var(--fink);height:28px;margin:0}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.res div{background:var(--field);color:var(--fink);border-radius:10px;padding:12px 14px}
+.res b{font:700 clamp(22px,2.6vw,30px)/1.1 "Space Grotesk",sans-serif;display:block;overflow-wrap:anywhere}
+.res span{font-size:14px}
+.steps{counter-reset:h;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:baseline}
+.steps li::before{counter-increment:h;content:counter(h);font:700 22px "Space Grotesk",sans-serif}
+footer{padding:20px 0 48px;color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+footer p{max-width:90ch;margin:4px 0}
+@media(max-width:1100px){.sim{grid-template-columns:minmax(0,1fr)}.side{position:static;order:-1}}
+@media(max-width:760px){.machine{grid-template-columns:minmax(0,1fr);grid-template-areas:"cpu" "bus" "mem" "io"}.mem{max-height:360px}.io{grid-template-columns:minmax(0,1fr)}.cols,.calc,.cols3{grid-template-columns:minmax(0,1fr)}.vn{grid-template-columns:repeat(2,minmax(0,1fr))}.rtnlist li{grid-template-columns:1.6em minmax(0,1fr)}.rtnlist li span{grid-column:2}.lane{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.regs{grid-template-columns:minmax(0,1fr)}.cpu{grid-template-columns:minmax(0,1fr)}.rv{font-size:19px}table{font-size:13.5px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:600;color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){.reg,.unit,.wire,.dev{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <h1>Inside the CPU: the fetch-execute cycle</h1>
+  <p>CIE 9618 section 4.1, Processor Fundamentals. Step a real program through the processor one clock tick at a time, raise an interrupt, and watch every register, bus and memory location change. Notes for each syllabus point follow below.</p>
+  <nav class="scroll" aria-label="Sections">
+    <a href="#sim">Simulator</a><a href="#von-neumann">Von Neumann</a><a href="#registers">Registers</a><a href="#components">ALU, CU, clock, IAS</a><a href="#buses">Buses</a><a href="#performance">Performance</a><a href="#ports">Ports</a><a href="#fe-cycle">F-E cycle and RTN</a><a href="#interrupts">Interrupts</a>
+  </nav>
+</header>
+
+<main>
+<div class="band sim" id="sim">
+  <div class="machine" aria-label="Computer system">
+    <div class="cpu">
+      <h3>Processor (CPU) <small id="cyc">cycle 0</small></h3>
+      <div class="unit" id="u-cu"><b>Control Unit (CU)</b><div class="u" id="t-cu">waiting</div>
+        <div class="clk"><span class="pulse" id="pulse"></span><span>System clock: tick <span id="tick" class="mono">0</span></span></div>
+        <div class="flag" id="iflag"><i></i><span id="iflagt">Interrupt flag 0</span></div>
+      </div>
+      <div class="unit" id="u-alu"><b>Arithmetic and Logic Unit (ALU)</b><div class="u" id="t-alu">idle</div></div>
+      <div class="regs" id="regs"></div>
+    </div>
+    <div class="mem" id="u-mem">
+      <h3>Immediate Access Store <small>main memory</small></h3>
+      <div class="mlist" id="mlist"></div>
+    </div>
+    <div class="bus" aria-label="System bus">
+      <div class="lane"><div class="bl"><b>Address bus</b><span>one way: CPU to memory and I/O</span></div><div class="wire" id="w-a"><span class="end">CPU</span><span class="val" id="v-a">idle</span><span class="end">memory / I/O</span></div></div>
+      <div class="lane"><div class="bl"><b>Data bus</b><span>two way: data and instructions</span></div><div class="wire" id="w-d"><span class="end">CPU</span><span class="val" id="v-d">idle</span><span class="end">memory / I/O</span></div></div>
+      <div class="lane"><div class="bl"><b>Control bus</b><span>two way: control and timing signals</span></div><div class="wire" id="w-c"><span class="end">CPU</span><span class="val" id="v-c">idle</span><span class="end">memory / I/O</span></div></div>
+    </div>
+    <div class="io">
+      <div class="dev" id="d-kbd"><b>Keyboard</b><small>USB port</small><div class="d" id="o-kbd"></div></div>
+      <div class="dev" id="d-scr"><b>Monitor</b><small>HDMI port</small><div class="d" id="o-scr"></div></div>
+      <div class="dev" id="d-prn"><b>Printer</b><small>USB port</small><div class="d" id="o-prn">ready</div></div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <div class="stages" id="stages"><span data-s="Fetch">Fetch</span><span data-s="Decode">Decode</span><span data-s="Execute">Execute</span><span data-s="Check">Check interrupts</span><span data-s="Interrupt" class="int">Interrupt</span></div>
+      <p class="rtn" id="rtn"></p>
+      <p class="say" id="say"></p>
+      <div class="meta"><span id="where"></span><span>RTN = register transfer notation</span></div>
+    </div>
+    <div class="btns">
+      <button id="back" title="Back (left arrow)">Back</button>
+      <button id="step" class="primary" title="Next tick (right arrow)">Next step</button>
+      <button id="play">Play</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="card irq">
+      <label class="l" for="cause">Raise an interrupt</label>
+      <div class="row">
+        <select id="cause">
+          <option value="kbd">Key pressed (keyboard)</option>
+          <option value="prn">Printer out of paper</option>
+          <option value="tmr">Timer signal (time slice)</option>
+        </select>
+        <input type="text" id="key" maxlength="1" value="A" aria-label="Key pressed">
+        <button id="irq">Raise</button>
+      </div>
+      <p class="say" style="font-size:14px;margin-top:8px;color:var(--mute)">The flag is checked only at the end of the current F-E cycle, so the instruction in progress always finishes first.</p>
+    </div>
+    <div class="card"><h3 style="margin-bottom:6px">This cycle so far</h3><ol class="trace" id="trace"></ol></div>
+  </aside>
+</div>
+
+<div class="band notes">
+<section id="von-neumann">
+  <h2>Von Neumann model and the stored program concept</h2>
+  <p class="lead">The machine above is a Von Neumann computer. The program at addresses 100 to 105 and the numbers at 200 to 203 sit in the same memory, travel on the same buses, and look the same to the hardware. The CPU only knows a value is an instruction because the PC pointed at it during a fetch.</p>
+  <div class="vn">
+    <div><b>1</b>One processor (CU, ALU, registers) that runs one instruction at a time</div>
+    <div><b>2</b>One main memory that holds both program instructions and data</div>
+    <div><b>3</b>Instructions and data stored in the same binary format</div>
+    <div><b>4</b>Instructions fetched and executed in sequence, one after another, unless a jump changes the PC</div>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>Stored program concept</h3><p>A program must be loaded into main memory before it can run. The processor then fetches each instruction from memory, decodes it and executes it, in order. Because the program is just data in memory, a different program can be loaded without rewiring the machine.</p></div>
+    <div class="box"><h3>The Von Neumann bottleneck</h3><p>Instructions and data share one set of buses, so the processor cannot fetch an instruction and read data at the same moment. In the simulator, the fetch and the LDX data read each need their own trip on the buses. Processor speed is limited by how fast memory can supply both.</p></div>
+  </div>
+</section>
+
+<section id="registers">
+  <h2>Registers: special purpose and general purpose</h2>
+  <p class="lead">A register is a tiny, very fast storage location inside the processor. It holds one value at a time: an address, an instruction or a piece of data that is being worked on right now.</p>
+  <div class="cols" style="margin-bottom:20px">
+    <div class="box minted"><h3>General purpose registers</h3><p>Hold data temporarily while it is being processed. The programmer (or compiler) can use them for any value, for example to keep a running total, so fewer slow trips to main memory are needed.</p></div>
+    <div class="box minted"><h3>Special purpose registers</h3><p>Each has one fixed job that the processor depends on, mostly during the fetch-execute cycle. The CU controls them. The syllabus names the seven below.</p></div>
+  </div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Register</th><th>What it holds</th><th>Where you see it in the simulator</th></tr></thead>
+    <tbody>
+      <tr><td><code>PC</code> Program Counter</td><td>The address of the next instruction to be fetched.</td><td>Copied to MAR at the start of every fetch, then incremented. Overwritten with the ISR address when an interrupt is serviced.</td></tr>
+      <tr><td><code>MAR</code> Memory Address Register</td><td>The address of the memory location about to be read from or written to.</td><td>Its value goes out on the address bus for every memory access.</td></tr>
+      <tr><td><code>MDR</code> Memory Data Register</td><td>The data or instruction just read from memory, or about to be written to it. A buffer between the CPU and memory.</td><td>Receives the instruction during fetch, data during LDX and ADD, and the value to store during STO.</td></tr>
+      <tr><td><code>CIR</code> Current Instruction Register</td><td>The instruction currently being decoded and executed.</td><td>Filled from MDR at the end of the fetch, then decoded by the CU.</td></tr>
+      <tr><td><code>ACC</code> Accumulator</td><td>Data being processed, and the result of calculations done by the ALU.</td><td>Loaded by LDX, added to by ADD, compared by CMP, stored by STO.</td></tr>
+      <tr><td><code>IX</code> Index Register</td><td>A value added to an address to form a new address (indexed addressing), for example to step through an array.</td><td>LDR #1 sets IX to 1, so LDX 200 reads address 201.</td></tr>
+      <tr><td>Status Register</td><td>Individual flag bits set by the ALU about the last result: Carry, Negative, oVerflow, Zero.</td><td>CMP #20 sets Z to 1 when ACC equals 20. Saved and restored around an interrupt.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="components">
+  <h2>ALU, CU, system clock and IAS</h2>
+  <div class="cols">
+    <div class="box"><h3>Arithmetic and Logic Unit (ALU)</h3><p>Carries out arithmetic (add, subtract, multiply, divide) and logic operations (AND, OR, NOT, comparisons, shifts). It works on values in the accumulator, puts results back in the accumulator, and sets the status flags. In the simulator it calculates 200 + [IX] for LDX, does the ADD and does the CMP.</p></div>
+    <div class="box"><h3>Control Unit (CU)</h3><p>Controls the whole fetch-execute cycle. It fetches instructions, decodes the one in the CIR, and sends control signals inside the processor and along the control bus (memory read, memory write) so every part acts at the right moment. It also checks for interrupts.</p></div>
+    <div class="box"><h3>System clock</h3><p>Generates a steady stream of timing pulses. Every action is synchronised to a pulse, so components do not interfere with each other. Clock speed is the number of pulses per second, measured in hertz: 3.2 GHz means 3.2 billion pulses each second. In the simulator, each Next step is one tick.</p></div>
+    <div class="box"><h3>Immediate Access Store (IAS)</h3><p>Main memory (RAM) that holds the programs and data currently in use. The processor can access it directly through the buses. Every location has a unique address. Programs must be copied here from secondary storage before they can run.</p></div>
+  </div>
+</section>
+
+<section id="buses">
+  <h2>How data moves: address, data and control buses</h2>
+  <p class="lead">A bus is a set of parallel wires that connects the processor, main memory and input/output devices. Each wire carries one bit, so the width of a bus is the number of bits it moves at once.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Bus</th><th>Direction</th><th>Carries</th><th>Effect of a wider bus</th></tr></thead>
+    <tbody>
+      <tr><td><b>Address bus</b></td><td>One way: from the processor to memory and I/O</td><td>The address of the location to be read or written, taken from the MAR</td><td>More memory locations can be addressed: n wires give 2<sup>n</sup> addresses</td></tr>
+      <tr><td><b>Data bus</b></td><td>Two way</td><td>Data and instructions between the processor, memory and I/O</td><td>More bits move in each transfer, so fewer transfers are needed</td></tr>
+      <tr><td><b>Control bus</b></td><td>Two way</td><td>Control and timing signals: memory read, memory write, clock pulses, interrupt requests, bus requests, reset</td><td>Its width is the number of separate signals, not a data size</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box" style="margin-top:16px"><h3>One memory read, step by step</h3><ol><li>The CU puts the address in the MAR, and it goes out on the address bus.</li><li>The CU sends a memory read signal on the control bus.</li><li>Memory puts the contents of that location on the data bus.</li><li>The value arrives in the MDR.</li></ol><p>A memory write works the same way, except the value goes from the MDR onto the data bus and the control signal is memory write.</p></div>
+</section>
+
+<section id="performance">
+  <h2>What makes a computer faster</h2>
+  <p class="lead">Four factors in the syllabus. Move the sliders to see what each one changes. The results are best cases; real programs rarely reach them.</p>
+  <div class="calc">
+    <div class="ctl2">
+      <label for="pa"><span>Address bus width <output id="pao"></output></span><input type="range" id="pa" min="8" max="48" step="1" value="32"></label>
+      <label for="pd"><span>Data bus width <output id="pdo"></output></span><input type="range" id="pd" min="0" max="3" step="1" value="3"></label>
+      <label for="pc"><span>Clock speed <output id="pco"></output></span><input type="range" id="pc" min="5" max="50" step="1" value="32"></label>
+      <label for="pn"><span>Number of cores <output id="pno"></output></span><input type="range" id="pn" min="1" max="16" step="1" value="4"></label>
+    </div>
+    <div class="res">
+      <div><b id="ra"></b><span id="ra2"></span></div>
+      <div><b id="rd"></b><span>moved in one data bus transfer</span></div>
+      <div><b id="rc"></b><span>for one clock cycle</span></div>
+      <div><b id="rn"></b><span>clock cycles per second across all cores, if the work splits perfectly</span></div>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:20px">
+    <div class="box"><h3>Processor type and number of cores</h3><p>Each core is a separate processing unit with its own CU, ALU and registers, so a quad-core processor can run four sets of instructions at once. Doubling the cores does not double the speed: the software must be written to split into parallel tasks, and the cores spend time communicating and sharing data. The processor type matters too, because some designs complete more work per clock cycle than others.</p></div>
+    <div class="box"><h3>Bus width</h3><p>A wider data bus moves more bits per transfer, so a 64-bit value moves in one trip instead of two on a 32-bit bus. A wider address bus can address more memory locations, so more memory can be installed and used.</p></div>
+    <div class="box"><h3>Clock speed</h3><p>A higher clock speed means more pulses, and so more fetch-execute steps, each second. Faster clocks produce more heat, which limits how high speeds can go. Overclocking raises the speed beyond the maker's setting but risks overheating and instability.</p></div>
+    <div class="box"><h3>Cache memory</h3><p>A small amount of very fast memory, inside or next to the processor, that holds frequently used instructions and data. Reading from cache is much faster than reading from main memory, so the processor waits less. A larger cache stores more and is found to hold the needed item more often, but cache is expensive, and a larger cache takes slightly longer to search.</p></div>
+  </div>
+</section>
+
+<section id="ports">
+  <h2>Ports that connect peripheral devices</h2>
+  <p class="lead">A port is the physical socket and the standard (signals, speed, connector) that lets a peripheral device exchange data with the computer.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Port</th><th>Signal</th><th>Typical devices</th><th>Key features</th></tr></thead>
+    <tbody>
+      <tr><td><b>USB</b> Universal Serial Bus</td><td>Digital, serial (one bit after another)</td><td>Keyboard, mouse, printer, flash drive, phone, webcam</td><td>One standard connector for many kinds of device. Devices are detected automatically and the right driver is loaded. Hot-pluggable: connect and remove while the computer is on. Can supply power to the device. Newer versions transfer data faster.</td></tr>
+      <tr><td><b>HDMI</b> High Definition Multimedia Interface</td><td>Digital</td><td>Monitor, television, projector</td><td>Carries high-definition video and audio together in one cable. Supports high resolutions and refresh rates. Supports copy protection (HDCP) for protected content.</td></tr>
+      <tr><td><b>VGA</b> Video Graphics Array</td><td>Analogue</td><td>Older monitors and projectors</td><td>Video only, no audio. The computer's digital image is converted to an analogue signal, so quality drops at high resolutions and over long cables. 15-pin connector. Being replaced by HDMI and other digital ports.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="fe-cycle">
+  <h2>The fetch-execute cycle in register transfer notation</h2>
+  <p class="lead">Register transfer notation (RTN) writes each step as a transfer. <code>←</code> means "is given the value of". <code>[PC]</code> means "the contents of PC". <code>[[MAR]]</code> means "the contents of the memory location whose address is in MAR".</p>
+  <ol class="rtnlist">
+    <li><code>MAR ← [PC]</code><span>Fetch. The address of the next instruction is copied from the PC to the MAR.</span></li>
+    <li><code>PC ← [PC] + 1<br>MDR ← [[MAR]]</code><span>Fetch. These happen at the same time. The PC is incremented so it points at the next instruction. The address in the MAR goes out on the address bus with a memory read signal, and the instruction comes back along the data bus into the MDR.</span></li>
+    <li><code>CIR ← [MDR]</code><span>Fetch. The instruction is copied into the CIR, which frees the MDR for any data the instruction needs.</span></li>
+    <li><code>Decode</code><span>The CU decodes the instruction in the CIR into its opcode (what to do) and operand (what to do it to).</span></li>
+    <li><code>Execute</code><span>The CU sends control signals to carry out the instruction. This may load or store data through the MAR and MDR, or use the ALU. For example, ADD 202 is <code>MAR ← 202</code>, <code>MDR ← [[MAR]]</code>, <code>ACC ← [ACC] + [MDR]</code>.</span></li>
+    <li><code>Check for interrupts</code><span>At the end of each cycle the processor checks whether an interrupt flag is set. If not, the next cycle begins with step 1.</span></li>
+  </ol>
+  <p style="font-size:15px;color:var(--mute);margin-top:12px">For a memory write, this page writes <code>[[MAR]] ← [MDR]</code>, meaning the location addressed by MAR receives the contents of MDR. Some textbooks write the same step as <code>[MAR] ← [MDR]</code>.</p>
+</section>
+
+<section id="interrupts">
+  <h2>Interrupts</h2>
+  <p class="lead">An interrupt is a signal from a device or a program that tells the processor something needs attention. Without interrupts, the processor would have to keep checking every device in case it needed something (polling), wasting time. With them, the processor gets on with other work and responds only when an event actually happens.</p>
+  <div class="cols3">
+    <div class="box"><h3>Possible causes</h3><ul><li>Hardware: a key pressed or mouse moved, printer out of paper or jammed, an I/O transfer finished, a timer signal, a hardware fault, power failure</li><li>Software: division by zero, an illegal instruction, two processes trying to use the same memory location, a program asking the operating system for a service</li></ul></div>
+    <div class="box"><h3>Applications</h3><ul><li>Reading keyboard and mouse input as it arrives</li><li>Printing: the printer signals when it is ready for more data or has a problem</li><li>Multitasking: a timer interrupt ends each program's time slice so the OS can switch to another</li><li>Real-time and safety systems reacting at once to sensor readings</li><li>Handling errors before they crash the system</li></ul></div>
+    <div class="box"><h3>Interrupt Service Routine (ISR)</h3><p>A short program that handles one particular kind of interrupt. It is stored in memory like any other program, and is run through the normal fetch-execute cycle. The start address of each ISR is kept in an interrupt vector table, so the processor can find the right one. In the simulator the ISRs are at 150, 160 and 170.</p></div>
+  </div>
+  <div class="cols" style="margin-top:20px">
+    <div class="box minted"><h3>When interrupts are detected</h3><p>At the end of each fetch-execute cycle, after the execute stage and before the next fetch. The current instruction is always allowed to finish, so it is never left half done. Try raising an interrupt during a fetch in the simulator: nothing happens until the Check interrupts step.</p></div>
+    <div class="box"><h3>How an interrupt is handled</h3><ol class="steps">
+      <li>The device or program sends an interrupt signal, which sets an interrupt flag.</li>
+      <li>At the end of the current F-E cycle, the processor checks for flags.</li>
+      <li>It compares the interrupt's priority with the current task. A lower-priority interrupt waits.</li>
+      <li>The contents of the registers, including the PC, are saved on a stack.</li>
+      <li>The PC is loaded with the start address of the right ISR. Lower-priority interrupts are disabled.</li>
+      <li>The ISR runs through normal F-E cycles.</li>
+      <li>When it finishes, the registers are restored from the stack and interrupts are re-enabled.</li>
+      <li>The interrupted program carries on exactly where it stopped, or another waiting interrupt is serviced first.</li>
+    </ol></div>
+  </div>
+</section>
+</div>
+</main>
+
+<footer class="band">
+  <p>The simulator uses CIE 9618 assembly instructions (LDR, LDX, ADD, CMP, STO, LDM, LDD, INC, IN, OUT, END). RETURN stands in for the return-from-interrupt step, which is not in the 9618 instruction set. Instructions are shown as text in memory; in a real computer they are stored as binary.</p>
+  <p>Register names, bus directions and the F-E steps follow the 9618 syllabus. Different textbooks word the interrupt steps slightly differently; the order above is the one mark schemes reward.</p>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const MEM0 = [
+  [100, 'LDR #1', 'IX ← 1', 'Program'],
+  [101, 'LDX 200', 'ACC ← value at 200 + [IX]', 'Program'],
+  [102, 'ADD 202', 'ACC ← [ACC] + value at 202', 'Program'],
+  [103, 'CMP #20', 'compare ACC with 20', 'Program'],
+  [104, 'STO 203', 'store ACC at 203', 'Program'],
+  [105, 'END', 'stop', 'Program'],
+  [150, 'IN', 'keyboard ISR: key code to ACC', 'Interrupt service routines'],
+  [151, 'STO 210', 'save it in the buffer', 'Interrupt service routines'],
+  [152, 'RETURN', 'restore registers', 'Interrupt service routines'],
+  [160, 'LDM #80', "printer ISR: 80 is 'P'", 'Interrupt service routines'],
+  [161, 'OUT', 'show it on screen', 'Interrupt service routines'],
+  [162, 'RETURN', 'restore registers', 'Interrupt service routines'],
+  [170, 'LDD 211', 'timer ISR: load tick count', 'Interrupt service routines'],
+  [171, 'INC ACC', 'add 1', 'Interrupt service routines'],
+  [172, 'STO 211', 'store it back', 'Interrupt service routines'],
+  [173, 'RETURN', 'restore registers', 'Interrupt service routines'],
+  [200, 5, 'data', 'Data'], [201, 7, 'data', 'Data'], [202, 13, 'data', 'Data'], [203, 0, 'result of STO 203', 'Data'],
+  [210, 0, 'keyboard buffer', 'Data'], [211, 0, 'timer tick count', 'Data'],
+  [300, null, 'saved PC', 'Stack'], [301, null, 'saved ACC', 'Stack'], [302, null, 'saved status flags', 'Stack']
+];
+const ISR = {kbd: {a: 150, n: 'keyboard'}, prn: {a: 160, n: 'printer'}, tmr: {a: 170, n: 'timer'}};
+const REGS = [['PC', 'Program Counter'], ['CIR', 'Current Instruction Register'], ['MAR', 'Memory Address Register'], ['MDR', 'Memory Data Register'], ['ACC', 'Accumulator'], ['IX', 'Index Register']];
+const DESC = {
+  LDR: 'LDR #n puts the number n straight into the Index Register (immediate addressing).',
+  LDM: 'LDM #n puts the number n straight into the Accumulator (immediate addressing).',
+  LDD: 'LDD loads the Accumulator with the value stored at the given address (direct addressing).',
+  LDX: 'LDX adds the Index Register to the given address, then loads the Accumulator from that calculated address (indexed addressing).',
+  ADD: 'ADD adds the value stored at the given address to the Accumulator.',
+  INC: 'INC ACC adds 1 to the Accumulator.',
+  CMP: 'CMP #n compares the Accumulator with n and records the result in the Status Register flags.',
+  STO: 'STO copies the Accumulator into memory at the given address.',
+  IN: 'IN reads a character from the keyboard and puts its ASCII code in the Accumulator.',
+  OUT: 'OUT sends the character whose ASCII code is in the Accumulator to the screen.',
+  END: 'END tells the processor this program has finished.',
+  RETURN: 'RETURN ends the ISR: the saved registers are restored from the stack.'
+};
+const PLAN = {
+  LDR: i => [{k: 'ixn', n: i.n}],
+  LDM: i => [{k: 'accn', n: i.n}],
+  LDD: i => [{k: 'mar', a: i.n}, {k: 'read'}, {k: 'accmdr'}],
+  LDX: i => [{k: 'marx', a: i.n}, {k: 'read'}, {k: 'accmdr'}],
+  ADD: i => i.imm ? [{k: 'addn', n: i.n}] : [{k: 'mar', a: i.n}, {k: 'read'}, {k: 'addmdr'}],
+  INC: () => [{k: 'inc'}],
+  CMP: i => [{k: 'cmp', n: i.n}],
+  STO: i => [{k: 'mar', a: i.n}, {k: 'mdracc'}, {k: 'write'}],
+  IN: () => [{k: 'in'}],
+  OUT: () => [{k: 'out'}],
+  END: () => [{k: 'halt'}],
+  RETURN: () => [{k: 'popa'}, {k: 'popp'}]
+};
+const show = v => v === null || v === undefined ? '—' : String(v);
+const fstr = F => `C${F.C} N${F.N} V${F.V} Z${F.Z}`;
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function fresh(){
+  const mem = {};
+  for (const [a, v, n, g] of MEM0) mem[a] = {v, n, g};
+  return {PC: 100, MAR: null, MDR: null, CIR: null, ACC: 0, IX: 0, F: {C: 0, N: 0, V: 0, Z: 0}, mem, q: [], irq: null, inISR: false, halted: false, tick: 0, cycle: 0, screen: '', key: 'A', prn: 'ready', saved: null, trace: []};
+}
+function parse(v){
+  if (typeof v !== 'string') return null;
+  const [op, arg] = v.split(' ');
+  if (!PLAN[op]) return null;
+  const imm = !!arg && arg.startsWith('#');
+  const n = arg && arg !== 'ACC' ? parseInt(arg.replace('#', ''), 10) : null;
+  return {op, arg: arg || '', imm, n};
+}
+function flagsFrom(r){ return {C: 0, N: r < 0 ? 1 : 0, V: 0, Z: r === 0 ? 1 : 0}; }
+
+/* One clock tick. Returns what happened, for the drawing and the narration. */
+function exec(s, o){
+  const I = {st: 'Execute', rtn: '', say: '', on: [], chg: [], bus: {}, rd: null, wr: null, io: null, alu: null, cu: ''};
+  switch (o.k){
+    case 'f1':
+      s.cycle++; s.trace = [];
+      s.MAR = s.PC;
+      Object.assign(I, {st: 'Fetch', rtn: 'MAR ← [PC]', chg: ['MAR'], on: ['cu'], cu: 'fetching',
+        say: `A new cycle starts. The address of the next instruction, ${s.PC}, is copied from the Program Counter into the Memory Address Register.`});
+      break;
+    case 'f2': {
+      const a = s.MAR, v = s.mem[a] ? s.mem[a].v : null;
+      s.MDR = v; s.PC++;
+      Object.assign(I, {st: 'Fetch', rtn: 'PC ← [PC] + 1   MDR ← [[MAR]]', chg: ['PC', 'MDR'], on: ['cu', 'mem'], rd: a, cu: 'sending memory read',
+        bus: {a: `→ ${a}`, d: `${show(v)} ←`, c: 'memory read'},
+        say: `Two things happen together. Address ${a} goes out on the address bus with a memory read signal, and the instruction stored there, ${show(v)}, comes back on the data bus into the MDR. The PC is incremented to ${s.PC}, ready for the next fetch.`});
+      break;
+    }
+    case 'f3':
+      s.CIR = s.MDR;
+      Object.assign(I, {st: 'Fetch', rtn: 'CIR ← [MDR]', chg: ['CIR'], on: ['cu'], cu: 'fetching',
+        say: `The instruction ${show(s.CIR)} is copied from the MDR into the Current Instruction Register. It stays there while it is decoded and executed, leaving the MDR free for data.`});
+      break;
+    case 'dec': {
+      const ins = parse(s.CIR);
+      if (!ins){
+        s.halted = true;
+        Object.assign(I, {st: 'Decode', rtn: 'Decode [CIR]', on: ['cu'], cu: 'cannot decode', say: `${show(s.CIR)} is not a valid instruction, so the processor stops.`});
+        break;
+      }
+      s.q.push(...PLAN[ins.op](ins));
+      if (ins.op !== 'END') s.q.push({k: 'chk'});
+      Object.assign(I, {st: 'Decode', rtn: `Decode ${s.CIR}`, on: ['cu'], cu: `decoding ${s.CIR}`,
+        say: `The Control Unit splits the instruction into its opcode, ${ins.op}, and its operand, ${ins.arg || 'none'}. ${DESC[ins.op]} It now sends the control signals to carry it out.`});
+      break;
+    }
+    case 'mar':
+      s.MAR = o.a;
+      Object.assign(I, {rtn: `MAR ← ${o.a}`, chg: ['MAR'], on: ['cu'], cu: 'executing',
+        say: `The operand ${o.a} is an address. It is copied from the address part of the instruction in the CIR into the MAR.`});
+      break;
+    case 'marx': {
+      const t = o.a + s.IX;
+      s.MAR = t;
+      Object.assign(I, {rtn: `MAR ← ${o.a} + [IX]`, chg: ['MAR'], on: ['cu', 'alu'], alu: `${o.a} + ${s.IX} = ${t}`, cu: 'executing',
+        say: `Indexed addressing. The ALU adds the base address ${o.a} to the Index Register (${s.IX}) to get ${t}. That calculated address goes into the MAR.`});
+      break;
+    }
+    case 'read': {
+      const a = s.MAR, v = s.mem[a] ? s.mem[a].v : null;
+      s.MDR = v;
+      Object.assign(I, {rtn: 'MDR ← [[MAR]]', chg: ['MDR'], on: ['cu', 'mem'], rd: a, cu: 'sending memory read', bus: {a: `→ ${a}`, d: `${show(v)} ←`, c: 'memory read'},
+        say: `Address ${a} goes out on the address bus with a memory read signal. The value stored there, ${show(v)}, comes back on the data bus into the MDR.`});
+      break;
+    }
+    case 'accmdr':
+      s.ACC = s.MDR;
+      Object.assign(I, {rtn: 'ACC ← [MDR]', chg: ['ACC'], on: ['cu'], cu: 'executing', say: `The value ${show(s.ACC)} is copied from the MDR into the Accumulator.`});
+      break;
+    case 'addmdr': {
+      const a = s.ACC, b = s.MDR, r = a + b;
+      s.ACC = r; s.F = flagsFrom(r);
+      Object.assign(I, {rtn: 'ACC ← [ACC] + [MDR]', chg: ['ACC', 'SR'], on: ['cu', 'alu'], alu: `${a} + ${b} = ${r}`, cu: 'executing',
+        say: `The ALU adds the Accumulator (${a}) and the MDR (${b}). The result, ${r}, goes back into the Accumulator, and the flags are updated for the new result.`});
+      break;
+    }
+    case 'addn': {
+      const a = s.ACC, r = a + o.n; s.ACC = r; s.F = flagsFrom(r);
+      Object.assign(I, {rtn: `ACC ← [ACC] + ${o.n}`, chg: ['ACC', 'SR'], on: ['alu'], alu: `${a} + ${o.n} = ${r}`, cu: 'executing', say: `The ALU adds ${o.n} to the Accumulator, giving ${r}.`});
+      break;
+    }
+    case 'accn':
+      s.ACC = o.n;
+      Object.assign(I, {rtn: `ACC ← ${o.n}`, chg: ['ACC'], on: ['cu'], cu: 'executing', say: `Immediate addressing: the operand is the value itself, so ${o.n} goes straight into the Accumulator with no memory access.`});
+      break;
+    case 'ixn':
+      s.IX = o.n;
+      Object.assign(I, {rtn: `IX ← ${o.n}`, chg: ['IX'], on: ['cu'], cu: 'executing', say: `Immediate addressing: ${o.n} goes straight into the Index Register. No memory access is needed.`});
+      break;
+    case 'inc': {
+      const a = s.ACC; s.ACC = a + 1; s.F = flagsFrom(s.ACC);
+      Object.assign(I, {rtn: 'ACC ← [ACC] + 1', chg: ['ACC', 'SR'], on: ['alu'], alu: `${a} + 1 = ${s.ACC}`, cu: 'executing', say: `The ALU adds 1 to the Accumulator: ${a} becomes ${s.ACC}.`});
+      break;
+    }
+    case 'cmp': {
+      const a = s.ACC, d = a - o.n;
+      s.F = {C: 0, N: d < 0 ? 1 : 0, V: 0, Z: d === 0 ? 1 : 0};
+      Object.assign(I, {rtn: `[ACC] − ${o.n} → flags`, chg: ['SR'], on: ['alu'], alu: `${a} − ${o.n} = ${d}`, cu: 'executing',
+        say: `The ALU compares the Accumulator (${a}) with ${o.n} by subtracting. The answer is ${d}, so the Zero flag is ${s.F.Z} and the Negative flag is ${s.F.N}. The Accumulator itself does not change. A jump such as JPE would read these flags next.`});
+      break;
+    }
+    case 'mdracc':
+      s.MDR = s.ACC;
+      Object.assign(I, {rtn: 'MDR ← [ACC]', chg: ['MDR'], on: ['cu'], cu: 'executing', say: `The value to store, ${s.ACC}, is copied from the Accumulator into the MDR.`});
+      break;
+    case 'write': {
+      const a = s.MAR; s.mem[a].v = s.MDR;
+      Object.assign(I, {rtn: '[[MAR]] ← [MDR]', on: ['cu', 'mem'], wr: a, cu: 'sending memory write', bus: {a: `→ ${a}`, d: `→ ${s.MDR}`, c: 'memory write'},
+        say: `Address ${a} goes out on the address bus and ${s.MDR} goes out on the data bus, with a memory write signal on the control bus. Memory location ${a} now holds ${s.MDR}.`});
+      break;
+    }
+    case 'in': {
+      const ch = s.key || 'A', code = ch.charCodeAt(0);
+      s.ACC = code;
+      Object.assign(I, {rtn: 'ACC ← ASCII of key', chg: ['ACC'], on: ['cu'], io: 'kbd', cu: 'reading input', bus: {d: `${code} ←`, c: 'I/O read'},
+        say: `The key '${ch}' arrives from the keyboard through the USB port as its ASCII code, ${code}, and is placed in the Accumulator. This overwrites whatever the main program had in the ACC, which is why the ACC was saved first.`});
+      break;
+    }
+    case 'out': {
+      const ch = String.fromCharCode(s.ACC);
+      s.screen = (s.screen + ch).slice(-24);
+      Object.assign(I, {rtn: 'Screen ← character in [ACC]', on: ['cu'], io: 'scr', cu: 'sending output', bus: {d: `→ ${s.ACC}`, c: 'I/O write'},
+        say: `The ASCII code ${s.ACC} ('${ch}') is sent to the monitor. A real printer ISR would show a full "paper out" message and pause the print job.`});
+      break;
+    }
+    case 'halt':
+      s.halted = true;
+      Object.assign(I, {rtn: 'END', on: ['cu'], cu: 'stopped',
+        say: `The program has finished. Memory location 203 now holds ${show(s.mem[203].v)}: the value at 201 (7) plus the value at 202 (13). Press Reset to run it again, and try raising an interrupt part way through.`});
+      break;
+    case 'chk': {
+      const r = s.irq;
+      I.st = 'Check'; I.rtn = 'Interrupt flag set?'; I.on = ['cu']; I.cu = 'checking for interrupts';
+      if (r && !s.inISR){
+        s.q.push({k: 'save'}, {k: 'save2'}, {k: 'vec'});
+        I.say = `The ${ISR[r].n} interrupt flag is set. The instruction has finished, so the processor will now service the interrupt instead of fetching the next instruction.`;
+      } else if (r && s.inISR){
+        I.say = `A ${ISR[r].n} interrupt is waiting, but an ISR is already running. Interrupts of the same or lower priority are disabled until it finishes, so this one waits.`;
+      } else {
+        I.say = s.inISR ? 'No new interrupt. The ISR carries on with its next instruction.' : `No interrupt flag is set, so the next cycle starts with the instruction at address ${s.PC}.`;
+      }
+      break;
+    }
+    case 'save':
+      s.mem[300].v = s.PC;
+      Object.assign(I, {st: 'Interrupt', rtn: 'Stack ← [PC]', on: ['cu', 'mem'], wr: 300, cu: 'saving registers', bus: {a: '→ 300', d: `→ ${s.PC}`, c: 'memory write'},
+        say: `The PC holds ${s.PC}, the address of the next instruction of the interrupted program. It is saved on the stack so the program can carry on from there later.`});
+      break;
+    case 'save2':
+      s.mem[301].v = s.ACC; s.mem[302].v = fstr(s.F); s.saved = {ACC: s.ACC, F: clone(s.F)};
+      Object.assign(I, {st: 'Interrupt', rtn: 'Stack ← [ACC], [Status Register]', on: ['cu', 'mem'], wr: 301, cu: 'saving registers', bus: {a: '→ 301, 302', d: `→ ${s.ACC}, flags`, c: 'memory write'},
+        say: 'The Accumulator and the Status Register are saved too, because the ISR will use them and would otherwise destroy the program\'s values.'});
+      break;
+    case 'vec': {
+      const r = s.irq, a = ISR[r].a;
+      s.PC = a; s.inISR = true; s.irq = null;
+      if (r === 'prn') s.prn = 'out of paper';
+      Object.assign(I, {st: 'Interrupt', rtn: `PC ← ${a}`, chg: ['PC'], on: ['cu'], cu: 'loading ISR address',
+        say: `The PC is loaded with ${a}, the start address of the ${ISR[r].n} ISR, taken from the interrupt vector table. The interrupt flag is cleared and lower-priority interrupts are disabled. The next fetch gets the ISR's first instruction.`});
+      break;
+    }
+    case 'popa':
+      s.ACC = s.saved ? s.saved.ACC : s.mem[301].v; if (s.saved) s.F = clone(s.saved.F);
+      Object.assign(I, {st: 'Interrupt', rtn: 'ACC, Status Register ← Stack', chg: ['ACC', 'SR'], on: ['cu', 'mem'], rd: 301, cu: 'restoring registers', bus: {a: '→ 301, 302', d: `${s.ACC}, flags ←`, c: 'memory read'},
+        say: `The ISR is finished. The Accumulator (${s.ACC}) and the status flags are restored from the stack, exactly as they were before the interrupt.`});
+      break;
+    case 'popp':
+      s.PC = s.mem[300].v; s.inISR = false; s.prn = 'ready';
+      Object.assign(I, {st: 'Interrupt', rtn: 'PC ← Stack', chg: ['PC'], on: ['cu', 'mem'], rd: 300, cu: 'restoring registers', bus: {a: '→ 300', d: `${s.PC} ←`, c: 'memory read'},
+        say: `The PC gets back its saved value, ${s.PC}, and interrupts are re-enabled. The next fetch carries on with the interrupted program as if nothing had happened.`});
+      break;
+  }
+  s.tick++;
+  s.trace.push([I.st === 'Check' ? 'Check' : I.st, I.rtn]);
+  return I;
+}
+function stepState(s){
+  if (s.halted) return null;
+  if (!s.q.length) s.q = [{k: 'f1'}, {k: 'f2'}, {k: 'f3'}, {k: 'dec'}];
+  return exec(s, s.q.shift());
+}
+
+/* ---------- drawing ---------- */
+$('regs').innerHTML = REGS.map(([r, n]) => `<div class="reg" id="r-${r}"><div class="rn"><b>${r}</b><span>${n}</span></div><div class="rv" id="v-${r}"></div></div>`).join('') +
+  `<div class="reg sr" id="r-SR"><div class="rn"><b>Status Register</b><span>flags from the ALU</span></div><div class="flags" id="v-SR"></div></div>`;
+let lastGroup = '';
+$('mlist').innerHTML = MEM0.map(([a, , , g]) => {
+  const head = g !== lastGroup ? `<div class="mg">${esc(g)}</div>` : '';
+  lastGroup = g;
+  return head + `<div class="mr" id="m-${a}"><span class="a">${a}</span><span class="v" id="mv-${a}"></span><span class="n" id="mn-${a}"></span></div>`;
+}).join('');
+
+function draw(s, I){
+  for (const [r] of REGS){ $('v-' + r).textContent = show(s[r]); $('r-' + r).classList.toggle('chg', !!I && I.chg.includes(r)); }
+  $('v-SR').innerHTML = ['C', 'N', 'V', 'Z'].map(f => `<span title="${{C: 'Carry', N: 'Negative', V: 'Overflow', Z: 'Zero'}[f]}">${f}<em>${s.F[f]}</em></span>`).join('');
+  $('r-SR').classList.toggle('chg', !!I && I.chg.includes('SR'));
+  $('u-cu').classList.toggle('on', !!I && I.on.includes('cu'));
+  $('u-alu').classList.toggle('on', !!I && I.on.includes('alu'));
+  $('t-cu').textContent = I && I.cu ? I.cu : (s.halted ? 'stopped' : 'waiting');
+  $('t-cu').classList.toggle('live', !!(I && I.cu));
+  $('t-alu').textContent = I && I.alu ? I.alu : 'idle';
+  $('t-alu').classList.toggle('live', !!(I && I.alu));
+  $('tick').textContent = s.tick;
+  $('pulse').classList.toggle('t', s.tick % 2 === 1);
+  $('cyc').textContent = s.inISR ? `cycle ${s.cycle} · inside ISR` : `cycle ${s.cycle}`;
+  $('iflag').classList.toggle('up', !!s.irq);
+  $('iflagt').textContent = s.irq ? `Interrupt flag 1 (${ISR[s.irq].n})` : 'Interrupt flag 0';
+  for (const [a] of MEM0){
+    const m = s.mem[a], row = $('m-' + a);
+    $('mv-' + a).textContent = show(m.v);
+    let tags = '';
+    if (s.PC === a && !s.halted) tags += '<span class="tag">PC</span>';
+    if (s.MAR === a) tags += '<span class="tag">MAR</span>';
+    $('mn-' + a).innerHTML = esc(m.n) + tags;
+    row.className = 'mr' + (s.PC === a && !s.halted ? ' pc' : '') + (I && I.rd === a ? ' rd' : '') + (I && I.wr === a ? ' wr' : '') + (I && I.wr === 301 && (a === 301 || a === 302) ? ' wr' : '') + (I && I.rd === 301 && (a === 301 || a === 302) ? ' rd' : '');
+  }
+  const hot = I ? (I.rd ?? I.wr) : null;
+  if (hot !== null && hot !== undefined){
+    const L = $('mlist'), el = $('m-' + hot);
+    if (el && (el.offsetTop < L.scrollTop || el.offsetTop > L.scrollTop + L.clientHeight - 30)) L.scrollTop = el.offsetTop - L.clientHeight / 3;
+  }
+  for (const [w, k] of [['a', 'a'], ['d', 'd'], ['c', 'c']]){
+    const v = I && I.bus[k];
+    $('w-' + w).classList.toggle('on', !!v);
+    $('v-' + w).textContent = v || 'idle';
+  }
+  $('o-kbd').textContent = `key waiting: '${s.key || 'A'}'`;
+  $('o-scr').textContent = s.screen ? `screen: ${s.screen}` : 'screen: (blank)';
+  $('o-prn').textContent = s.prn;
+  for (const d of ['kbd', 'scr', 'prn']) $('d-' + d).classList.toggle('on', !!I && (I.io === d || (d === 'prn' && s.prn !== 'ready')));
+  for (const sp of $('stages').children) sp.classList.toggle('on', !!I && sp.dataset.s === I.st);
+  $('rtn').textContent = I ? I.rtn : 'Ready';
+  $('say').textContent = I ? I.say : '';
+  const ins = parse(s.CIR);
+  $('where').textContent = s.halted ? 'Program finished' : `Next instruction at ${s.PC}`;
+  $('trace').innerHTML = s.trace.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('') || '<li><span></span><span>Press Next step</span></li>';
+  $('back').disabled = H.length < 2;
+  $('step').disabled = s.halted;
+  $('play').disabled = s.halted;
+}
+
+/* ---------- history and controls ---------- */
+let H = [];
+function start(){
+  const s = fresh();
+  H = [{s, I: {st: '', rtn: 'Ready to fetch', say: 'The program is loaded in main memory at addresses 100 to 105, and its data is at 200 to 203. The PC holds 100, the address of the first instruction. Press Next step to run one clock tick, or Play.', on: [], chg: [], bus: {}}}];
+  draw(s, H[0].I);
+}
+function next(){
+  const top = H[H.length - 1], s = clone(top.s), I = stepState(s);
+  if (!I) return stop();
+  H.push({s, I}); if (H.length > 600) H.shift();
+  draw(s, I);
+  if (s.halted) stop();
+}
+function back(){ if (H.length < 2) return; stop(); H.pop(); const t = H[H.length - 1]; draw(t.s, t.I); }
+let timer = null;
+function stop(){ clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+function play(){
+  if (timer) return stop();
+  $('play').textContent = 'Pause';
+  timer = setInterval(next, 1300);
+}
+$('step').addEventListener('click', () => { stop(); next(); });
+$('back').addEventListener('click', back);
+$('play').addEventListener('click', play);
+$('reset').addEventListener('click', () => { stop(); start(); });
+$('key').addEventListener('input', e => { const t = H[H.length - 1]; t.s.key = e.target.value || 'A'; draw(t.s, t.I); });
+$('irq').addEventListener('click', () => {
+  const t = H[H.length - 1], s = t.s;
+  if (s.halted){ $('say').textContent = 'The program has already finished, so there is nothing to interrupt. Press Reset first.'; return; }
+  s.irq = $('cause').value; s.key = $('key').value || 'A';
+  draw(s, t.I);
+  $('say').textContent = `The ${ISR[s.irq].n} interrupt flag is now set. The processor will not react until the Check interrupts step at the end of this cycle. Keep pressing Next step.`;
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); stop(); next(); }
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); back(); }
+});
+
+/* open part-way through the program: executing LDX 200, with the ALU forming the indexed address */
+start();
+for (let i = 0; i < 11; i++) next();
+
+/* ---------- performance calculator ---------- */
+const DB = [8, 16, 32, 64];
+const units = n => { const u = ['bytes', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']; let i = 0; while (n >= 1024 && i < u.length - 1){ n /= 1024; i++; } return `${+n.toFixed(n < 10 ? 1 : 0)} ${u[i]}`; };
+function calc(){
+  const a = +$('pa').value, d = DB[+$('pd').value], c = +$('pc').value / 10, n = +$('pn').value;
+  $('pao').textContent = `${a} bits`; $('pdo').textContent = `${d} bits`; $('pco').textContent = `${c.toFixed(1)} GHz`; $('pno').textContent = n;
+  const locs = 2 ** a;
+  $('ra').textContent = `2^${a} = ${locs.toLocaleString()}`;
+  $('ra2').textContent = `addressable locations, which is ${units(locs)} if each address holds one byte`;
+  $('rd').textContent = `${d} bits = ${d / 8} byte${d === 8 ? '' : 's'}`;
+  $('rc').textContent = `${(1 / c).toFixed(3)} ns`;
+  $('rn').textContent = `${(c * n).toFixed(1)} billion`;
+}
+for (const id of ['pa', 'pd', 'pc', 'pn']) $(id).addEventListener('input', calc);
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+
+calc();
+}
+</script>
+</body>
+</html>

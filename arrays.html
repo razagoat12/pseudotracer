@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arrays and bubble sort</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE a revision guide written by a student who has made every mistake once: direct, exact, no padding
+   IDEA a study notebook where every algorithm can be run: the notes and a live bubble sort lab side by side
+   PICTURE the lab: the pseudocode on the left with the running line lit, the array as boxes on mint with i, i+1 and Top under them
+   COLOUR white ground, black ink, mint #b8f5d0 for anything live; red only for bugs and exam traps
+   TYPE Space Grotesk 700 for headings and values, Inter for prose, JetBrains Mono for code
+   LAYOUT one reading column of sections with a chip contents row; tables scroll inside their own box on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f5f5f3,#151515);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--chg:light-dark(#0a0a0a,#b8f5d0);--err:light-dark(#b3261e,#ff8a80);--errbg:light-dark(#fdf1f0,#2a1513);--kw:light-dark(#0a0a0a,#fff);--str:light-dark(#2e6b47,#8fe0b0);--com:light-dark(#7a7a7a,#808080)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+header{padding-top:clamp(20px,3vw,36px);padding-bottom:8px}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.lede{margin:10px 0 0;color:var(--mute);max-width:68ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;border:1.5px solid var(--rule);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
+.toc a:hover{border-color:var(--ink)}
+.toc a.lab{background:var(--field);color:var(--fink);border-color:var(--fink)}
+section{padding-top:36px}
+section>h2{font:700 clamp(23px,2.6vw,30px)/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px;border-top:3px solid var(--ink);padding-top:12px;display:flex;gap:12px;align-items:baseline}
+section>h2 .no{font-size:.62em;color:var(--mute);font-weight:500;flex:none}
+h3{font:700 19px/1.25 "Space Grotesk",Inter,sans-serif;margin:26px 0 6px}
+h4{font:600 16px/1.3 Inter,sans-serif;margin:18px 0 4px}
+p,li{max-width:74ch}
+p{margin:8px 0}
+ol,ul{padding-left:1.3em;margin:8px 0}
+li{margin:4px 0}
+code{font:500 .9em "JetBrains Mono",ui-monospace,monospace;background:var(--soft);border-radius:4px;padding:1px 5px;white-space:nowrap}
+pre.ps{font:14px/1.65 "JetBrains Mono",ui-monospace,Consolas,monospace;background:var(--soft);border-radius:10px;padding:12px 16px;margin:10px 0;overflow-x:auto;tab-size:3}
+pre.ps code{background:none;padding:0;white-space:pre;font:inherit}
+.k{font-weight:600;color:var(--kw)}.s{color:var(--str)}.c{color:var(--com);font-style:italic}.n{color:var(--str)}
+.tw{overflow-x:auto;margin:10px 0;border:1.5px solid var(--rule);border-radius:10px}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th{font:600 13px Inter,sans-serif;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1.5px solid var(--rule);background:var(--soft);white-space:nowrap}
+table.t td{padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.t td.m{font-family:"JetBrains Mono",monospace;font-size:14px;white-space:nowrap}
+table.t td b.ch{background:var(--cur);padding:0 4px;border-radius:3px}
+.res{display:flex;gap:10px;align-items:baseline;margin:8px 0;font-size:15px}
+.res::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--field);border:1.5px solid var(--fink);transform:translateY(1px)}
+.trap{border:1.5px solid var(--err);background:var(--errbg);border-radius:10px;padding:10px 14px;margin:14px 0;max-width:80ch}
+.trap b:first-child{color:var(--err);font:700 12.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.rule{border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px;margin:14px 0;max-width:80ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:12px}
+.card{border:1.5px solid var(--rule);border-radius:12px;padding:4px 16px 14px;display:flex;flex-direction:column}
+.card h3{margin-top:12px}
+.card .totrace{margin-top:auto;align-self:flex-start}
+.steps6{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:12px}
+.steps6 li{counter-increment:s;border:1.5px solid var(--rule);border-radius:12px;padding:12px 14px 12px 54px;position:relative;margin:0;max-width:none}
+.steps6 li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 15px "Space Grotesk",Inter,sans-serif}
+.steps6 b{display:block}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--chg);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.totrace{display:inline-flex;align-items:center;gap:8px;margin:6px 0;font-size:15px}
+.totrace svg{width:14px;height:14px;fill:currentColor}
+select,input[type=text]{min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px;max-width:100%}
+details.sol{border:1.5px solid var(--rule);border-radius:12px;margin:12px 0;padding:0 16px}
+details.sol>summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:10px;list-style:none}
+details.sol>summary::-webkit-details-marker{display:none}
+details.sol>summary::before{content:"+";font:700 20px "Space Grotesk",sans-serif;width:20px;flex:none}
+details.sol[open]>summary::before{content:"−"}
+details.sol[open]{padding-bottom:12px}
+.q{border-top:1.5px solid var(--rule);padding-top:6px;margin-top:22px}
+.q h3{margin-top:10px}
+.marks{font:600 13px Inter,sans-serif;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 9px;margin-left:8px;vertical-align:2px}
+.got{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500}
+.got input,.chk input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.score{position:sticky;bottom:0;background:var(--field);color:var(--fink);border-radius:12px 12px 0 0;padding:12px 16px;margin-top:18px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;z-index:3}
+.score b{font:700 22px "Space Grotesk",Inter,sans-serif}
+.chk{list-style:none;padding:0}
+.chk label{display:flex;gap:12px;align-items:flex-start;min-height:40px;padding:6px 0;cursor:pointer}
+.chk input{margin-top:3px}
+.chk label:has(input:checked) span{color:var(--mute);text-decoration:line-through}
+/* lab */
+.labbox{background:var(--field);color:var(--fink);border-radius:16px;padding:clamp(14px,2vw,22px);margin-top:14px}
+.labctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.labctl label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600}
+.labctl input,.labctl select{background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.labctl input{width:13em}
+.labctl button{background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.symptom{margin:12px 0 0;font-size:15px;max-width:none}
+.symptom:empty{display:none}
+.labgrid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:16px;margin-top:14px}
+.lcode{list-style:none;margin:0;padding:8px 0;background:var(--cell);color:var(--ink);border-radius:12px;font:14px/1.75 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;counter-reset:l}
+.lcode li{margin:0;max-width:none;white-space:pre;padding:0 14px 0 0;display:grid;grid-template-columns:2.6em auto;border-left:4px solid transparent;counter-increment:l}
+.lcode li::before{content:counter(l);color:var(--mute);text-align:right;padding-right:12px;user-select:none}
+.lcode li.cur{background:var(--cur);border-left-color:var(--ink)}
+.lcode li.bad{background:color-mix(in srgb,var(--err) 14%,transparent);border-left-color:var(--err)}
+.lcode li.bad.cur{background:color-mix(in srgb,var(--err) 30%,transparent)}
+.lcode li .tag{font:600 11px Inter,sans-serif;color:var(--err);margin-left:10px;letter-spacing:.04em}
+.livecol{display:flex;flex-direction:column;gap:12px}
+.arr{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0}
+.box{display:flex;flex-direction:column;align-items:center;gap:2px;width:3.6em}
+.box .ix{font-size:12px;opacity:.75}
+.box .v{width:100%;text-align:center;font:700 20px/1 "Space Grotesk",Inter,sans-serif;padding:12px 0;border:2px solid var(--fink);border-radius:8px;background:var(--cell);color:var(--ink)}
+.box.hi .v{box-shadow:0 0 0 3px var(--fink)}
+.box.chg .v{background:var(--ink);color:var(--bg)}
+.box.done .v{border-style:dashed;opacity:.8}
+.box .mk{font:600 12px "JetBrains Mono",monospace;min-height:1.4em;text-align:center;line-height:1.2}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));gap:6px}
+.stat{background:var(--cell);color:var(--ink);border-radius:8px;padding:6px 10px;border:1.5px solid transparent}
+.stat.chg{border-color:var(--fink)}
+.stat span{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.stat b{font:700 18px "Space Grotesk",Inter,sans-serif}
+.what{margin:0;background:var(--cell);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:3.4em;border:1.5px solid var(--fink);max-width:none}
+.what.err{border-color:var(--err);color:var(--err);font-weight:600}
+.stepbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stepbar button{width:44px;padding:0;display:grid;place-items:center;background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.stepbar svg{width:18px;height:18px;fill:currentColor}
+.stepbar .count{margin-left:auto;font:700 15px "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.stepbar input[type=range]{flex:1 1 100%;accent-color:var(--fink);height:28px;margin:0}
+.logwrap{margin-top:14px;background:var(--cell);color:var(--ink);border-radius:12px;overflow-x:auto}
+.logwrap table.t th{background:transparent}
+.labhint{font-size:14px;margin:10px 0 0;max-width:none}
+footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
+@media(max-width:860px){.labgrid{grid-template-columns:minmax(0,1fr)}.lcode{font-size:13px}}
+@media(max-width:480px){.box{width:3em}.box .v{font-size:17px;padding:10px 0}.labctl input{width:100%}.labctl label{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Arrays and bubble sort</h1>
+  <p class="lede">How to solve the hard pseudocode array and bubble sort questions in 9618: a method, eight patterns, a bug catalogue, six worked questions and a practice set. Every program here can be run in the pseudocode tracer, and the lab below lets you switch the common bugs on and watch them fail.</p>
+  <ul class="toc" aria-label="On this page">
+    <li><a href="#method">6-step method</a></li>
+    <li><a href="#fundamentals">Array basics</a></li>
+    <li><a href="#toolkit">Pattern toolkit</a></li>
+    <li><a href="#lab" class="lab">Bubble sort lab</a></li>
+    <li><a href="#tracing">Trace tables</a></li>
+    <li><a href="#bubble">Bubble sort</a></li>
+    <li><a href="#variations">Variations</a></li>
+    <li><a href="#bugs">Bug catalogue</a></li>
+    <li><a href="#worked">Worked questions</a></li>
+    <li><a href="#technique">Exam technique</a></li>
+    <li><a href="#practice">Practice</a></li>
+  </ul>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<section id="method">
+  <h2><span class="no">1</span>The 6-step method for any array question</h2>
+  <p>Every hard array question is a familiar pattern wrapped in a story. Work through the six steps in order and you will find the pattern, build it, and test it before the examiner does.</p>
+  <ol class="steps6">
+    <li><b>Underline the data and the goal.</b> What does each array hold? What must come out: one value, a position, a changed array, or printed output? Are the arrays parallel (same index, same person)? Read the <code>DECLARE</code> line for the bounds.</li>
+    <li><b>Name the pattern.</b> Total, count with a condition, maximum or minimum (value or position), search, insert or delete by shifting, sort, or a 2D scan. Hard questions combine two.</li>
+    <li><b>List the variables before writing code.</b> Index, accumulator, best so far, flag, temporary store, and the size (<code>Top</code> or <code>n</code>). Decide each starting value now: a wrong one is the most common silent bug.</li>
+    <li><b>Write the loop skeleton first.</b> <code>FOR</code> when the number of repeats is known, <code>WHILE</code> or <code>REPEAT</code> when you stop on a condition. Write the bounds exactly, then fill in the body.</li>
+    <li><b>Trace a tiny case.</b> 3 or 4 values chosen to break things: the answer first, the answer last, a duplicate, all equal. Track the array in the trace table, not only the variables.</li>
+    <li><b>Check the boundaries.</b> One item? Does <code>i + 1</code> run off the end? Is the result set if nothing is found? Is <code>OUTPUT</code> inside the loop when it should be after it?</li>
+  </ol>
+
+  <h3>Which pattern is this?</h3>
+  <p>The wording of the question tells you the pattern and what its variables should start as.</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>The question says</th><th>Pattern</th><th>Starting values</th></tr></thead>
+    <tbody>
+      <tr><td>"total", "average", "how many marks are over 50"</td><td>Accumulate or count</td><td><code>Total ← 0</code>, <code>Count ← 0</code></td></tr>
+      <tr><td>"highest", "lowest", "which student"</td><td>Maximum or minimum, value and position</td><td><code>BestPos ← 1</code> (not 0)</td></tr>
+      <tr><td>"is X in the list", "find"</td><td>Linear search with a flag</td><td><code>Found ← FALSE</code>, <code>i ← 1</code></td></tr>
+      <tr><td>"insert", "remove", "move along"</td><td>Shift elements</td><td>Work from the correct end</td></tr>
+      <tr><td>"sort", "order", "rank"</td><td>Bubble sort</td><td><code>NoSwaps</code> flag, <code>Top</code></td></tr>
+      <tr><td>"each row", "each column"</td><td>Nested loops</td><td>Reset the total for every row</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The method on one question</h3>
+  <p><i>Output the name of the student with the highest mark. <code>Names</code> and <code>Marks</code> are parallel arrays of <code>n</code> items.</i></p>
+  <ol>
+    <li>Data: parallel arrays. Goal: a name, found through the position of the highest mark.</li>
+    <li>Pattern: maximum, keeping the <b>position</b>, because the name lives at the same index in the other array.</li>
+    <li>Variables: <code>BestPos ← 1</code> (assume item 1 is best) and index <code>i</code>.</li>
+    <li>Loop: start at 2, because item 1 is already the best so far.</li>
+  </ol>
+<pre class="ps">BestPos ← 1
+FOR i ← 2 TO n
+   IF Marks[i] > Marks[BestPos] THEN
+      BestPos ← i
+   ENDIF
+NEXT i
+OUTPUT Names[BestPos]</pre>
+  <ol start="5">
+    <li>Trace: <code>Marks = [60, 85, 70]</code> gives BestPos 1, then 2 (85 &gt; 60), then stays 2 (70 &gt; 85 is false). Output is <code>Names[2]</code>.</li>
+    <li>Boundary: if <code>n = 1</code> the loop body is skipped and <code>Names[1]</code> is printed, which is correct.</li>
+  </ol>
+  <button class="totrace" data-preset="rv-bestpos">Run in the pseudocode tracer</button>
+</section>
+
+<section id="fundamentals">
+  <h2><span class="no">2</span>Array fundamentals in 9618 pseudocode</h2>
+  <p>An array is a fixed-size row (or grid) of variables that share one name and one data type, so most array bugs come from the <b>index</b>, not the logic.</p>
+<pre class="ps">DECLARE Marks : ARRAY[1:5] OF INTEGER
+DECLARE Names : ARRAY[1:5] OF STRING
+DECLARE Grid  : ARRAY[1:3, 1:4] OF INTEGER    // 3 rows, 4 columns</pre>
+  <ul>
+    <li><code>[1:5]</code> means indices 1 to 5 <b>inclusive</b>, so 5 elements. Some questions use <code>[0:4]</code>: read the bounds before writing a loop.</li>
+    <li><code>Marks[3]</code> is the <i>value</i> stored at position 3. The index can be an expression, such as <code>Marks[i + 1]</code>.</li>
+    <li>A 2D element is <code>Grid[row, column]</code>, so <code>Grid[2, 3]</code> is row 2, column 3.</li>
+    <li>Arrays have no useful starting values. Set them in a loop (<code>Marks[i] ← 0</code>) before you add to them.</li>
+  </ul>
+
+  <h3>Parallel arrays</h3>
+  <p>Two arrays are parallel when the same index describes the same item. Whatever you do to one, you must do to the other.</p>
+  <div class="tw" style="max-width:440px"><table class="t">
+    <thead><tr><th>Index</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th></tr></thead>
+    <tbody>
+      <tr><td><code>Names</code></td><td class="num">Ali</td><td class="num">Bea</td><td class="num">Cy</td><td class="num">Dee</td></tr>
+      <tr><td><code>Marks</code></td><td class="num">72</td><td class="num">90</td><td class="num">65</td><td class="num">90</td></tr>
+    </tbody>
+  </table></div>
+  <p>If a sort swaps two marks but not the two names, Bea would be given Cy's mark. Every swap must move every parallel array.</p>
+
+  <h3>Index mistakes that lose marks</h3>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Mistake</th><th>Example (declared <code>[1:5]</code>)</th><th>What goes wrong</th></tr></thead>
+    <tbody>
+      <tr><td>Wrong start</td><td class="m">FOR i ← 0 TO 4</td><td><code>Marks[0]</code> does not exist</td></tr>
+      <tr><td>One past the end</td><td class="m">FOR i ← 1 TO 6</td><td><code>Marks[6]</code> does not exist</td></tr>
+      <tr><td>Neighbour at the end</td><td class="m">Marks[i + 1] when i = 5</td><td>Reads outside the array</td></tr>
+      <tr><td>Pairs vs items</td><td>Comparing neighbours over 5 items</td><td>Only <b>4</b> pairs, so loop <code>1 TO n - 1</code></td></tr>
+      <tr><td>Position vs value</td><td class="m">OUTPUT i</td><td>Prints where it is, not what it is: use <code>OUTPUT Marks[i]</code></td></tr>
+      <tr><td>Used size vs declared size</td><td>3 marks in a <code>[1:5]</code> array</td><td>Keep a count (<code>n</code> or <code>Top</code>) and loop to it, not to 5</td></tr>
+    </tbody>
+  </table></div>
+  <p class="rule"><b>Quick rule:</b> n items make n − 1 neighbouring pairs, so any loop that compares <code>[i]</code> with <code>[i + 1]</code> stops at <code>n - 1</code>.</p>
+</section>
+
+<section id="toolkit">
+  <h2><span class="no">3</span>The pattern toolkit</h2>
+  <p>Eight patterns cover almost every array question. Learn them as templates: hard questions only join two of them together. Each one runs in the pseudocode tracer with the data shown.</p>
+  <div class="cards">
+    <article class="card">
+      <h3>1. Total, average and count</h3>
+      <p>"Total", "average" or "how many". Both accumulators start at 0.</p>
+<pre class="ps">Total ← 0
+Count ← 0
+FOR i ← 1 TO n
+   Total ← Total + Marks[i]
+   IF Marks[i] > 10 THEN
+      Count ← Count + 1
+   ENDIF
+NEXT i
+Average ← Total / n</pre>
+      <p class="res"><span><code>[12, 7, 20, 5]</code> gives Total 44, Count 2, Average 11.</span></p>
+      <button class="totrace" data-preset="rv-total">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>2. Maximum or minimum, with position</h3>
+      <p>Start from item 1, loop from 2, and keep the <b>position</b> so you can reach the parallel arrays. For a minimum, flip the test to <code>&lt;</code>.</p>
+<pre class="ps">BestPos ← 1
+FOR i ← 2 TO n
+   IF Marks[i] < Marks[BestPos] THEN
+      BestPos ← i
+   ENDIF
+NEXT i</pre>
+      <p class="res"><span>On <code>[60, 85, 70, 55]</code> the minimum is at position 4. Never start with <code>Max ← 0</code>: it is wrong when every value is negative.</span></p>
+      <button class="totrace" data-preset="rv-bestpos">Run the maximum version</button>
+    </article>
+    <article class="card">
+      <h3>3. Linear search with a flag</h3>
+      <p>Stop as soon as you find the target, and do not move <code>i</code> after finding it, because <code>i</code> is the answer.</p>
+<pre class="ps">Found ← FALSE
+i ← 1
+WHILE i <= n AND Found = FALSE
+   IF Data[i] = Target THEN
+      Found ← TRUE
+   ELSE
+      i ← i + 1
+   ENDIF
+ENDWHILE
+IF Found = TRUE THEN
+   OUTPUT "Found at position ", i
+ELSE
+   OUTPUT "Not found"
+ENDIF</pre>
+      <p class="res"><span>On <code>[14, 8, 21, 8, 3]</code>: 21 gives position 3, 3 (the last item) gives 5, 99 gives "Not found".</span></p>
+      <button class="totrace" data-preset="rv-search">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>4. Insert at position p (shift right)</h3>
+      <p>Work from the <b>back</b>, or you overwrite data you still need. The array must have room: <code>n</code> less than the declared size.</p>
+<pre class="ps">FOR i ← n TO p STEP -1
+   Data[i + 1] ← Data[i]
+NEXT i
+Data[p] ← NewValue
+n ← n + 1</pre>
+      <p class="res"><span>Inserting 9 at position 2 of <code>[1, 2, 3, 4]</code> gives <code>[1, 9, 2, 3, 4]</code>.</span></p>
+      <button class="totrace" data-preset="rv-insert">Run sorted insert (Q3)</button>
+    </article>
+    <article class="card">
+      <h3>5. Delete at position p (shift left)</h3>
+      <p>Work from the <b>front</b>. The last copy reads <code>Data[n]</code>, so the loop stops at <code>n - 1</code>.</p>
+<pre class="ps">FOR i ← p TO n - 1
+   Data[i] ← Data[i + 1]
+NEXT i
+n ← n - 1</pre>
+      <p class="res"><span>Deleting position 2 of <code>[1, 2, 3, 4]</code> gives <code>[1, 3, 4]</code>.</span></p>
+      <button class="totrace" data-preset="rv-delete">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>6. Reverse in place</h3>
+      <p>Swap first with last, second with second last, and stop at <b>halfway</b>, or every pair is swapped twice and nothing changes.</p>
+<pre class="ps">FOR i ← 1 TO n DIV 2
+   temp ← Data[i]
+   Data[i] ← Data[n - i + 1]
+   Data[n - i + 1] ← temp
+NEXT i</pre>
+      <p class="res"><span><code>[1, 2, 3, 4, 5]</code> becomes <code>[5, 4, 3, 2, 1]</code>; the middle item stays put.</span></p>
+      <button class="totrace" data-preset="rv-reverse">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>7. Frequency count</h3>
+      <p>Use the value itself as the index. Set every counter to 0 first.</p>
+<pre class="ps">FOR i ← 1 TO 5
+   Freq[i] ← 0
+NEXT i
+FOR i ← 1 TO n
+   Freq[Values[i]] ← Freq[Values[i]] + 1
+NEXT i</pre>
+      <p class="res"><span>For <code>[2, 4, 2, 1, 4, 2]</code>, <code>Freq[1..5]</code> is <code>[1, 3, 0, 2, 0]</code>.</span></p>
+      <button class="totrace" data-preset="rv-freq">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>8. Two-dimensional arrays</h3>
+      <p>The outer loop picks what you summarise: <b>rows</b> for row totals, <b>columns</b> for column results. Reset the accumulator at the top of the outer loop.</p>
+<pre class="ps">FOR r ← 1 TO 3
+   RowTotal ← 0
+   FOR c ← 1 TO 4
+      RowTotal ← RowTotal + Grid[r, c]
+   NEXT c
+   OUTPUT "Row ", r, " total ", RowTotal
+NEXT r
+FOR c ← 1 TO 4
+   ColMax ← Grid[1, c]
+   FOR r ← 2 TO 3
+      IF Grid[r, c] > ColMax THEN
+         ColMax ← Grid[r, c]
+      ENDIF
+   NEXT r
+   OUTPUT "Column ", c, " max ", ColMax
+NEXT c</pre>
+      <p class="res"><span>Rows <code>[70, 55, 80, 65]</code>, <code>[90, 85, 75, 95]</code>, <code>[40, 60, 50, 45]</code>: totals 270, 345, 195; column maxima 90, 85, 80, 95.</span></p>
+      <button class="totrace" data-preset="rv-grid">Run in the pseudocode tracer</button>
+    </article>
+  </div>
+</section>
+
+<section id="lab">
+  <h2><span class="no">4</span>Bubble sort lab</h2>
+  <p>Step through a bubble sort one line at a time. Pick a bug from the catalogue to load the exact example that shows it, then watch where it goes wrong. Type your own numbers to check a trace you did on paper.</p>
+  <div class="labbox">
+    <div class="labctl">
+      <label>Numbers (2 to 10)<input type="text" id="ldata" value="3, 9, 4, 7" inputmode="text" autocomplete="off" spellcheck="false"></label>
+      <label>Order<select id="lorder"><option value="desc">Highest first (&lt;)</option><option value="asc">Lowest first (&gt;)</option></select></label>
+      <label>Version<select id="lver"><option value="B">B: flag and Top</option><option value="A">A: nested FOR</option></select></label>
+      <label>Bug<select id="lbug"></select></label>
+      <button id="lgo">Load</button>
+    </div>
+    <p class="symptom" id="lsym"></p>
+    <div class="labgrid">
+      <ol class="lcode" id="lcode" aria-label="Bubble sort pseudocode"></ol>
+      <div class="livecol">
+        <div class="arr" id="larr" aria-label="Marks array"></div>
+        <div class="stats" id="lstats"></div>
+        <p class="what" id="lwhat" aria-live="polite"></p>
+        <div class="stepbar">
+          <button id="lfirst" aria-label="First step"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button id="lprev" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M17 5v14L6 12z"/></svg></button>
+          <button id="lplay" aria-label="Play"><svg viewBox="0 0 24 24"><path id="lplayicon" d="M7 5v14l12-7z"/></svg></button>
+          <button id="lnext" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></button>
+          <button id="llast" aria-label="Last step"><svg viewBox="0 0 24 24"><path d="M4 5v14l11-7zM16 5h2v14h-2z"/></svg></button>
+          <span class="count" id="lcount"></span>
+          <input type="range" id="lslider" min="0" value="0" aria-label="Step">
+        </div>
+      </div>
+    </div>
+    <div class="logwrap"><table class="t">
+      <thead><tr><th class="num">Pass</th><th class="num">Top during pass</th><th class="num">Comparisons</th><th class="num">Swaps</th><th>Array after the pass</th><th>NoSwaps</th></tr></thead>
+      <tbody id="llog"></tbody>
+    </table></div>
+    <p class="labhint">Left and right arrow keys step when the lab has focus. Solid black boxes are the cells that just changed; dashed boxes past Top are already in their final place.</p>
+  </div>
+</section>
+
+<section id="tracing">
+  <h2><span class="no">5</span>Tracing arrays: the trace table</h2>
+  <p>A trace table for array code needs a column for every variable <b>and</b> a column for every array element that changes, so you can see the array itself change.</p>
+  <ol>
+    <li>Give each variable a column, plus one for the condition being tested and one for <code>OUTPUT</code>.</li>
+    <li>Add one column per element of any array that changes (<code>Marks[1]</code>, <code>Marks[2]</code>, …).</li>
+    <li>Write a starting row first, holding the values before the loop.</li>
+    <li>Add a row each time something changes, and write TRUE or FALSE in the condition column every time.</li>
+    <li>Trace the <b>code as written</b>, not what you meant it to do. Hand-written bugs only show up if you follow the lines literally.</li>
+  </ol>
+  <h3>Worked trace: the first pass of a bubble sort</h3>
+  <p>Descending bubble sort, <code>Marks = [3, 9, 4, 7]</code>, first pass (<code>Top = 4</code>, so <code>i</code> runs 1 to 3). Highlighted cells changed in that step.</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Step</th><th class="num">i</th><th>Test Marks[i] &lt; Marks[i+1]</th><th class="num">temp</th><th class="num">Marks[1]</th><th class="num">Marks[2]</th><th class="num">Marks[3]</th><th class="num">Marks[4]</th><th>NoSwaps</th></tr></thead>
+    <tbody>
+      <tr><td>start</td><td></td><td></td><td></td><td class="num">3</td><td class="num">9</td><td class="num">4</td><td class="num">7</td><td>TRUE</td></tr>
+      <tr><td>1</td><td class="num">1</td><td>3 &lt; 9, TRUE</td><td class="num">3</td><td class="num"><b class="ch">9</b></td><td class="num"><b class="ch">3</b></td><td class="num">4</td><td class="num">7</td><td><b class="ch">FALSE</b></td></tr>
+      <tr><td>2</td><td class="num">2</td><td>3 &lt; 4, TRUE</td><td class="num">3</td><td class="num">9</td><td class="num"><b class="ch">4</b></td><td class="num"><b class="ch">3</b></td><td class="num">7</td><td>FALSE</td></tr>
+      <tr><td>3</td><td class="num">3</td><td>3 &lt; 7, TRUE</td><td class="num">3</td><td class="num">9</td><td class="num">4</td><td class="num"><b class="ch">7</b></td><td class="num"><b class="ch">3</b></td><td>FALSE</td></tr>
+    </tbody>
+  </table></div>
+  <p>Each swap changes exactly two cells and sets <code>temp</code>. The smallest value (3) has bubbled to the end, and <code>Top</code> becomes 3 for the next pass.</p>
+  <h3>When the question asks for the array after each pass</h3>
+  <p>You do not need every comparison. Write one row per pass.</p>
+  <div class="tw" style="max-width:520px"><table class="t">
+    <thead><tr><th class="num">Pass</th><th>Array after the pass</th><th>NoSwaps</th><th class="num">Top afterwards</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>9, 4, 7, 3</td><td>FALSE</td><td class="num">3</td></tr>
+      <tr><td class="num">2</td><td>9, 7, 4, 3</td><td>FALSE</td><td class="num">2</td></tr>
+      <tr><td class="num">3</td><td>9, 7, 4, 3</td><td>TRUE</td><td class="num">1</td></tr>
+    </tbody>
+  </table></div>
+  <p>Pass 3 makes no swaps, so <code>NoSwaps</code> stays TRUE and the loop ends. A sorted result alone does not show that the early-exit logic works.</p>
+  <h3>Three checks that catch trace mistakes</h3>
+  <ul>
+    <li><b>Same items, same total.</b> A sort only rearranges values. If your final array has different values, you lost one in a swap.</li>
+    <li><b>A swap changes exactly two cells.</b> If you changed three in one step, you are tracing the wrong lines.</li>
+    <li><b>Check the exit.</b> Say why the loop stopped: the flag, <code>Top = 0</code>, or the <code>FOR</code> limit.</li>
+  </ul>
+</section>
+
+<section id="bubble">
+  <h2><span class="no">6</span>Bubble sort from first principles</h2>
+  <p>Bubble sort compares neighbouring items and swaps any pair that is out of order. After each full pass, one more item has reached its final place at the end, so the next pass can be one step shorter. The examples sort <b>highest first</b> (swap when <code>Marks[i] &lt; Marks[i + 1]</code>). For lowest first, change <code>&lt;</code> to <code>&gt;</code> and nothing else.</p>
+  <h3>The four parts every version needs</h3>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Part</th><th>The line</th><th>Why it is there</th></tr></thead>
+    <tbody>
+      <tr><td>Compare</td><td class="m">IF Marks[i] &lt; Marks[i + 1] THEN</td><td>Decides whether this pair is out of order</td></tr>
+      <tr><td>Swap</td><td class="m">temp ← Marks[i]<br>Marks[i] ← Marks[i + 1]<br>Marks[i + 1] ← temp</td><td>A third place holds the first value, or one of the two is lost</td></tr>
+      <tr><td>Shorten</td><td class="m">Top ← Top - 1</td><td>The last unsorted item is now in place, so skip it next time</td></tr>
+      <tr><td>Stop early</td><td class="m">NoSwaps flag</td><td>A pass with no swaps means the list is already sorted</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cards">
+    <article class="card">
+      <h3>Version A: nested loops, no flag</h3>
+      <p>The simplest form. It always makes the same number of comparisons, even on a sorted list.</p>
+<pre class="ps">FOR Pass ← 1 TO n - 1
+   FOR i ← 1 TO n - Pass
+      IF Marks[i] < Marks[i + 1] THEN
+         temp ← Marks[i]
+         Marks[i] ← Marks[i + 1]
+         Marks[i + 1] ← temp
+      ENDIF
+   NEXT i
+NEXT Pass</pre>
+      <p class="res"><span>For n = 4 the inner loop runs 3, 2 and 1 times: 6 comparisons. In general n(n − 1) / 2.</span></p>
+    </article>
+    <article class="card">
+      <h3>Version B: flag and Top (the exam version)</h3>
+<pre class="ps">PROCEDURE BubbleSort
+   // Top = index of the last item
+   REPEAT
+      NoSwaps ← TRUE         // assume nothing moves
+      FOR i ← 1 TO Top - 1
+         IF Marks[i] < Marks[i + 1] THEN
+            temp ← Marks[i]
+            Marks[i] ← Marks[i + 1]
+            Marks[i + 1] ← temp
+            NoSwaps ← FALSE  // a swap happened
+         ENDIF
+      NEXT i
+      Top ← Top - 1          // last item now in place
+   UNTIL NoSwaps = TRUE OR Top = 0
+ENDPROCEDURE</pre>
+      <button class="totrace" data-preset="rv-bubble-b">Run with pass counters</button>
+    </article>
+  </div>
+  <p>Read the flag logic once, slowly. <code>NoSwaps</code> means "no swaps happened in this pass". It is set to TRUE <b>before</b> the <code>FOR</code>, set to FALSE <b>inside</b> the <code>IF</code> after a swap, and tested <b>after</b> the pass. The loop ends when it is still TRUE.</p>
+  <ul>
+    <li>The <code>FOR</code> stops at <code>Top - 1</code> because each comparison uses <code>i + 1</code>.</li>
+    <li><code>Top = 0</code> is a safety stop. With <code>Top = 1</code> the <code>FOR</code> runs zero times, <code>NoSwaps</code> stays TRUE, and the loop ends anyway.</li>
+  </ul>
+  <h3>Full run on [3, 9, 4, 7]</h3>
+  <div class="tw"><table class="t">
+    <thead><tr><th class="num">Pass</th><th class="num">Top during pass</th><th>Comparisons</th><th class="num">Swaps</th><th>Array after the pass</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td class="num">4</td><td>3 (3&lt;9 swap, 3&lt;4 swap, 3&lt;7 swap)</td><td class="num">3</td><td>9, 4, 7, 3</td></tr>
+      <tr><td class="num">2</td><td class="num">3</td><td>2 (9&lt;4 no, 4&lt;7 swap)</td><td class="num">1</td><td>9, 7, 4, 3</td></tr>
+      <tr><td class="num">3</td><td class="num">2</td><td>1 (9&lt;7 no)</td><td class="num">0</td><td>9, 7, 4, 3</td></tr>
+    </tbody>
+  </table></div>
+  <p>The loop ends after pass 3 because <code>NoSwaps</code> is TRUE. Totals: 3 passes, 6 comparisons, 4 swaps.</p>
+  <h3>Facts that exam questions test</h3>
+  <ul>
+    <li><b>Worst case.</b> A list in the opposite order needs n(n − 1) / 2 comparisons. For 4 items that is 6.</li>
+    <li><b>Best case.</b> A sorted list needs one pass of n − 1 comparisons and no swaps. Checked on <code>[9, 7, 4, 3]</code>: 1 pass, 3 comparisons, 0 swaps. Version A cannot do this; Version B can.</li>
+    <li><b>Number of swaps</b> equals the number of pairs in the wrong order (inversions). <code>[3, 9, 4, 7]</code> has 4: (3,9), (3,4), (3,7), (4,7), and the sort made exactly 4 swaps.</li>
+    <li><b>Why it works.</b> After pass k, the last k positions hold their final values and are never touched again.</li>
+  </ul>
+</section>
+
+<section id="variations">
+  <h2><span class="no">7</span>Bubble sort variations the exam throws at you</h2>
+  <p>Each variation changes one or two lines of Version B. Find which lines, change only those, and leave the rest alone.</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Variation</th><th>What changes</th></tr></thead>
+    <tbody>
+      <tr><td>Lowest first (ascending)</td><td><code>&lt;</code> becomes <code>&gt;</code> in the comparison</td></tr>
+      <tr><td>Parallel arrays</td><td>Swap <b>every</b> array inside the <code>IF</code>, each with its own temporary variable</td></tr>
+      <tr><td>Sorting text</td><td>Compare strings with <code>&gt;</code> (character-code order, so uppercase comes before lowercase)</td></tr>
+      <tr><td>Count swaps or passes</td><td>Counters set to 0 before the <code>REPEAT</code>, added to in the right place</td></tr>
+      <tr><td>Show the array after each pass</td><td>An output loop after <code>NEXT i</code>, still inside the <code>REPEAT</code></td></tr>
+      <tr><td>Only the top k items</td><td>Stop after k passes</td></tr>
+    </tbody>
+  </table></div>
+  <div class="cards">
+    <article class="card">
+      <h3>Parallel arrays</h3>
+      <p>Sort by mark, highest first, keeping each name with its mark. Only the swap block grows.</p>
+<pre class="ps">IF Marks[i] < Marks[i + 1] THEN
+   tempMark ← Marks[i]
+   Marks[i] ← Marks[i + 1]
+   Marks[i + 1] ← tempMark
+   tempName ← Names[i]
+   Names[i] ← Names[i + 1]
+   Names[i + 1] ← tempName
+   NoSwaps ← FALSE
+ENDIF</pre>
+      <p>Result: Bea 90, Dee 90, Ali 72, Cy 65. Bea stays ahead of Dee because the test is a strict <code>&lt;</code>, so equal marks never swap. <code>&lt;=</code> would swap equal neighbours, change their order, and stop the flag from ending the loop early on lists with duplicates.</p>
+      <button class="totrace" data-preset="rv-parallel">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>Sorting strings</h3>
+<pre class="ps">IF Names[i] > Names[i + 1] THEN</pre>
+      <p>The comparison uses character codes, so "Zebra" comes <b>before</b> "apple": capitals have lower codes. If the data mixes cases, compare <code>LCASE(Names[i]) &gt; LCASE(Names[i + 1])</code> but swap the original values. <code>[pear, Apple, fig, banana]</code> becomes <code>[Apple, banana, fig, pear]</code>.</p>
+      <button class="totrace" data-preset="rv-names">Run a name sort (A5)</button>
+    </article>
+    <article class="card">
+      <h3>Counting swaps and passes</h3>
+<pre class="ps">Passes ← 0
+Swaps ← 0
+REPEAT
+   Passes ← Passes + 1
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Marks[i] < Marks[i + 1] THEN
+         // ... swap ...
+         Swaps ← Swaps + 1
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0</pre>
+      <div class="tw"><table class="t">
+        <thead><tr><th>Data and order</th><th class="num">Passes</th><th class="num">Swaps</th><th class="num">Comp.</th></tr></thead>
+        <tbody>
+          <tr><td><code>[3, 9, 4, 7]</code> highest first</td><td class="num">3</td><td class="num">4</td><td class="num">6</td></tr>
+          <tr><td><code>[5, 1, 4, 2, 3]</code> lowest first</td><td class="num">3</td><td class="num">6</td><td class="num">9</td></tr>
+          <tr><td><code>[6, 2, 9, 1]</code> lowest first</td><td class="num">4</td><td class="num">4</td><td class="num">6</td></tr>
+        </tbody>
+      </table></div>
+      <p>The pass count is usually one more than the number of passes that swapped, because a final <b>checking pass</b> finds nothing and is still counted.</p>
+    </article>
+    <article class="card">
+      <h3>Output after each pass</h3>
+<pre class="ps">   NEXT i
+   FOR j ← 1 TO n
+      OUTPUT Marks[j]
+   NEXT j
+   Top ← Top - 1</pre>
+      <p>Put the output loop <b>after</b> <code>NEXT i</code> and <b>inside</b> the <code>REPEAT</code>. Inside the <code>FOR i</code> loop it would print after every comparison. For <code>[3, 9, 4, 7]</code> it prints 9 4 7 3, then 9 7 4 3, then 9 7 4 3 again (the checking pass).</p>
+      <button class="totrace" data-preset="rv-bubble-b">Run in the pseudocode tracer</button>
+    </article>
+    <article class="card">
+      <h3>Only the top k items</h3>
+      <p>Sorting lowest first moves the largest items to the end. After k passes the last k positions are correct, so stop.</p>
+<pre class="ps">FOR Pass ← 1 TO k
+   FOR i ← 1 TO n - Pass
+      IF Marks[i] > Marks[i + 1] THEN
+         // ... swap ...
+      ENDIF
+   NEXT i
+NEXT Pass
+FOR i ← n - k + 1 TO n
+   OUTPUT Marks[i]
+NEXT i</pre>
+      <p>Three passes on <code>[3, 9, 4, 7, 1, 8]</code> leave <code>[3, 1, 4, 7, 8, 9]</code>: the three largest are in the last three places. The first three are <b>not</b> sorted yet, which is fine here.</p>
+    </article>
+  </div>
+</section>
+
+<section id="bugs">
+  <h2><span class="no">8</span>Bug catalogue for spot-the-error questions</h2>
+  <p>Most "find the error" questions reuse the same few mistakes. Each symptom below comes from running the buggy code. Bubble sort bugs open in the lab with the example that shows them.</p>
+  <h3>Bubble sort bugs</h3>
+  <div class="tw"><table class="t" id="bugtable">
+    <thead><tr><th>Bug</th><th>What you see</th><th>Fix</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <h3>Maximum, minimum and search bugs</h3>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Bug</th><th>What you see</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><code>Max ← 0</code> to start</td><td>Wrong when all values are negative: gives 0 when the true maximum is −2</td><td><code>Max ← Marks[1]</code></td></tr>
+      <tr><td><code>BestPos ← 0</code> to start</td><td><code>Marks[0]</code> does not exist</td><td><code>BestPos ← 1</code></td></tr>
+      <tr><td><code>WHILE i &lt; n</code> in a search</td><td>Misses the last item: searching <code>[5, 6, 7]</code> for 7 reports "not found"</td><td><code>WHILE i &lt;= n AND Found = FALSE</code></td></tr>
+      <tr><td><code>i ← i + 1</code> after a match</td><td><code>i</code> no longer holds the position found</td><td>Move <code>i</code> only in the <code>ELSE</code></td></tr>
+      <tr><td><code>OUTPUT</code> inside the loop</td><td>Prints once per item instead of once</td><td>Put it after <code>NEXT</code> or <code>ENDWHILE</code></td></tr>
+    </tbody>
+  </table></div>
+  <h3>Shifting and 2D bugs</h3>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Bug</th><th>What you see</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Insert shifting from the <b>front</b></td><td>Overwrites data: inserting 9 at position 2 of <code>[1, 2, 3, 4]</code> gives <code>[1, 9, 2, 2, 2]</code></td><td><code>FOR i ← n TO p STEP -1</code></td></tr>
+      <tr><td>Delete loop runs to <code>n</code></td><td>Reads <code>Data[n + 1]</code>, outside the data</td><td><code>FOR i ← p TO n - 1</code></td></tr>
+      <tr><td>Insert or delete without changing <code>n</code></td><td>Later loops miss the new item or read a stale one</td><td><code>n ← n + 1</code> or <code>n ← n - 1</code></td></tr>
+      <tr><td>Reverse loop runs to <code>n</code></td><td>Every pair is swapped twice, so the array is unchanged</td><td><code>FOR i ← 1 TO n DIV 2</code></td></tr>
+      <tr><td>2D row total not reset</td><td>Totals accumulate: rows with true totals 125 and 175 print 125 and 300</td><td><code>RowTotal ← 0</code> inside the outer loop</td></tr>
+    </tbody>
+  </table></div>
+  <h3>How to answer "identify the error and correct it"</h3>
+  <ol>
+    <li>Find the smallest input that fails, usually 2 or 3 items.</li>
+    <li>Trace the code line by line, as written.</li>
+    <li>Check the lines in this order, because this is where the bugs usually are: the swap, the flag, the loop bounds, the starting values, and where the output sits.</li>
+    <li>Write: the line, what is wrong with it, and the corrected line. For example: "<code>Marks[i + 1] ← Marks[i]</code> is wrong because <code>Marks[i]</code> has already been overwritten. It should be <code>Marks[i + 1] ← temp</code>."</li>
+  </ol>
+  <button class="totrace" data-preset="rv-bug">Trace the no-temp bug in the pseudocode tracer</button>
+</section>
+
+<section id="worked">
+  <h2><span class="no">9</span>Worked difficult questions</h2>
+  <p>Six full solutions. Attempt each one on paper first, then open the solution.</p>
+
+  <div class="q">
+    <h3>Q1. Parallel bubble sort with duplicate marks</h3>
+    <p><code>Names</code> holds <code>[Ali, Bea, Cy, Dee]</code> and <code>Marks</code> holds <code>[72, 90, 65, 90]</code>. Sort both arrays so the highest mark comes first, keeping each name with its mark.</p>
+    <details class="sol"><summary>Show the solution</summary>
+      <p><b>Plan:</b> the comparison uses <code>Marks</code> only, but the swap must move <b>both</b> arrays.</p>
+<pre class="ps">Top ← 4
+REPEAT
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Marks[i] < Marks[i + 1] THEN
+         tempMark ← Marks[i]
+         Marks[i] ← Marks[i + 1]
+         Marks[i + 1] ← tempMark
+         tempName ← Names[i]
+         Names[i] ← Names[i + 1]
+         Names[i + 1] ← tempName
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0</pre>
+      <div class="tw"><table class="t">
+        <thead><tr><th class="num">Pass</th><th class="num">i</th><th>Compare</th><th>Swap?</th><th>Marks after</th><th>Names after</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="num">1</td><td>72 &lt; 90</td><td>yes</td><td>90, 72, 65, 90</td><td>Bea, Ali, Cy, Dee</td></tr>
+          <tr><td class="num">1</td><td class="num">2</td><td>72 &lt; 65</td><td>no</td><td>90, 72, 65, 90</td><td>Bea, Ali, Cy, Dee</td></tr>
+          <tr><td class="num">1</td><td class="num">3</td><td>65 &lt; 90</td><td>yes</td><td>90, 72, 90, 65</td><td>Bea, Ali, Dee, Cy</td></tr>
+          <tr><td class="num">2</td><td class="num">1</td><td>90 &lt; 72</td><td>no</td><td>90, 72, 90, 65</td><td>Bea, Ali, Dee, Cy</td></tr>
+          <tr><td class="num">2</td><td class="num">2</td><td>72 &lt; 90</td><td>yes</td><td>90, 90, 72, 65</td><td>Bea, Dee, Ali, Cy</td></tr>
+          <tr><td class="num">3</td><td class="num">1</td><td>90 &lt; 90</td><td>no</td><td>90, 90, 72, 65</td><td>Bea, Dee, Ali, Cy</td></tr>
+        </tbody>
+      </table></div>
+      <p>Pass 3 makes no swap, so the loop ends. Totals: 3 passes, 6 comparisons, 3 swaps. <b>Final result:</b> Bea 90, Dee 90, Ali 72, Cy 65.</p>
+      <p><b>The duplicate-marks point:</b> <code>&lt;</code> is false when the marks are equal, so Bea stays ahead of Dee as in the original order. With <code>&lt;=</code>, Dee would move ahead of Bea and ties would no longer keep their order.</p>
+      <button class="totrace" data-preset="rv-parallel">Run in the pseudocode tracer</button>
+    </details>
+  </div>
+
+  <div class="q">
+    <h3>Q2. Count the passes, comparisons and swaps</h3>
+    <p>Ascending bubble sort (Version B, with the flag and <code>Top</code>) on <code>[5, 1, 4, 2, 3]</code>.</p>
+    <details class="sol"><summary>Show the solution</summary>
+      <div class="tw" style="max-width:520px"><table class="t">
+        <thead><tr><th class="num">Pass</th><th class="num">Comparisons</th><th class="num">Swaps</th><th>Array after the pass</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="num">4</td><td class="num">4</td><td>1, 4, 2, 3, 5</td></tr>
+          <tr><td class="num">2</td><td class="num">3</td><td class="num">2</td><td>1, 2, 3, 4, 5</td></tr>
+          <tr><td class="num">3</td><td class="num">2</td><td class="num">0</td><td>1, 2, 3, 4, 5</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>Totals: 3 passes, 9 comparisons, 6 swaps.</b> Check with two rules:</p>
+      <ul>
+        <li>Swaps equal the number of inversions. 5 is before 1, 4, 2 and 3 (4 pairs); 4 is before 2 and 3 (2 pairs). 4 + 2 = 6. ✓</li>
+        <li>After pass k, the last k positions hold the k largest values. After pass 1, the 5 is fixed at the end.</li>
+      </ul>
+      <p>The last pass is the checking pass that lets <code>NoSwaps</code> stay TRUE.</p>
+      <button class="lablink" data-lab="5,1,4,2,3|asc|B">Step through it in the lab</button>
+    </details>
+  </div>
+
+  <div class="q">
+    <h3>Q3. Insert a value into a sorted array</h3>
+    <p><code>Data</code> holds <code>[10, 20, 30, 40]</code> in ascending order and <code>n = 4</code>. Insert <code>Value = 25</code> so the array stays sorted.</p>
+    <details class="sol"><summary>Show the solution</summary>
+      <p><b>Step 1:</b> find the position: walk forward while the current item is smaller than <code>Value</code>. <b>Step 2:</b> shift from the back. <b>Step 3:</b> place the value and update <code>n</code>.</p>
+<pre class="ps">DECLARE Data : ARRAY[1:10] OF INTEGER
+p ← 1
+WHILE p <= n AND Data[p] < Value
+   p ← p + 1
+ENDWHILE
+FOR i ← n TO p STEP -1
+   Data[i + 1] ← Data[i]
+NEXT i
+Data[p] ← Value
+n ← n + 1</pre>
+      <div class="tw" style="max-width:560px"><table class="t">
+        <thead><tr><th>Step</th><th class="num">p</th><th>Data after</th></tr></thead>
+        <tbody>
+          <tr><td>Start</td><td class="num">1</td><td>10, 20, 30, 40</td></tr>
+          <tr><td>10 &lt; 25, so p moves on</td><td class="num">2</td><td>10, 20, 30, 40</td></tr>
+          <tr><td>20 &lt; 25, so p moves on</td><td class="num">3</td><td>10, 20, 30, 40</td></tr>
+          <tr><td>30 &lt; 25 is false, so stop</td><td class="num">3</td><td>10, 20, 30, 40</td></tr>
+          <tr><td>i = 4: <code>Data[5] ← Data[4]</code></td><td class="num">3</td><td>10, 20, 30, 40, 40</td></tr>
+          <tr><td>i = 3: <code>Data[4] ← Data[3]</code></td><td class="num">3</td><td>10, 20, 30, 30, 40</td></tr>
+          <tr><td><code>Data[3] ← 25</code>, n = 5</td><td class="num">3</td><td>10, 20, 25, 30, 40</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>Edge cases:</b> inserting 5 gives <code>p = 1</code>, so everything shifts: <code>[5, 10, 20, 30, 40]</code>. Inserting 50 runs <code>p</code> up to 5 (<code>p &lt;= n</code> stops the loop), the shift does nothing, and 50 goes at position 5. The array must be declared large enough for the extra item.</p>
+      <button class="totrace" data-preset="rv-insert">Run it (change the input to try 5 or 50)</button>
+    </details>
+  </div>
+
+  <div class="q">
+    <h3>Q4. Row averages and column maximums in a 2D array</h3>
+    <p><code>Grid</code> is 3 rows by 4 columns: row 1: 70, 55, 80, 65; row 2: 90, 85, 75, 95; row 3: 40, 60, 50, 45. Output the average of each row, then the maximum of each column.</p>
+    <details class="sol"><summary>Show the solution</summary>
+<pre class="ps">FOR r ← 1 TO 3
+   RowTotal ← 0
+   FOR c ← 1 TO 4
+      RowTotal ← RowTotal + Grid[r, c]
+   NEXT c
+   OUTPUT "Row ", r, " average: ", RowTotal / 4
+NEXT r
+FOR c ← 1 TO 4
+   Max ← Grid[1, c]
+   FOR r ← 2 TO 3
+      IF Grid[r, c] > Max THEN
+         Max ← Grid[r, c]
+      ENDIF
+   NEXT r
+   OUTPUT "Column ", c, " maximum: ", Max
+NEXT c</pre>
+      <p><b>Results:</b> row totals 270, 345 and 195, so the averages are <b>67.5, 86.25 and 48.75</b>. Column maximums are <b>90, 85, 80 and 95</b>.</p>
+      <ul>
+        <li>For rows, the <b>row loop is outside</b> and <code>RowTotal ← 0</code> sits inside it. Forgetting that reset gives 125 then 300 on rows that should be 125 and 175.</li>
+        <li>For columns, the <b>column loop is outside</b> and <code>Max</code> starts from the first row of that column, not from 0.</li>
+      </ul>
+      <button class="totrace" data-preset="rv-grid">Run in the pseudocode tracer</button>
+    </details>
+  </div>
+
+  <div class="q">
+    <h3>Q5. "What does this algorithm do?"</h3>
+    <p>Never guess from the shape of the code. Trace it on a small array and describe the <b>result</b>.</p>
+<pre class="ps">// Mystery A, with A = [1, 2, 3, 4] and n = 4
+First ← A[1]
+FOR i ← 1 TO n - 1
+   A[i] ← A[i + 1]
+NEXT i
+A[n] ← First
+
+// Mystery B, with A = [3, 9, 4, 7, 1] and n = 5
+Count ← 0
+FOR i ← 1 TO n - 1
+   IF A[i] > A[i + 1] THEN
+      Count ← Count + 1
+   ENDIF
+NEXT i
+OUTPUT Count</pre>
+    <details class="sol"><summary>Show the solution</summary>
+      <div class="tw" style="max-width:420px"><table class="t">
+        <thead><tr><th>Mystery A step</th><th>A after</th></tr></thead>
+        <tbody>
+          <tr><td><code>First ← A[1]</code> (First = 1)</td><td>1, 2, 3, 4</td></tr>
+          <tr><td>i = 1: <code>A[1] ← A[2]</code></td><td>2, 2, 3, 4</td></tr>
+          <tr><td>i = 2: <code>A[2] ← A[3]</code></td><td>2, 3, 3, 4</td></tr>
+          <tr><td>i = 3: <code>A[3] ← A[4]</code></td><td>2, 3, 4, 4</td></tr>
+          <tr><td><code>A[n] ← First</code></td><td>2, 3, 4, 1</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>A:</b> it rotates the array one place to the left. Saving <code>First</code> first is what stops the first value being lost.</p>
+      <p><b>B:</b> the pairs are (3, 9) no, (9, 4) yes, (4, 7) no, (7, 1) yes, so the output is <b>2</b>. It counts the neighbouring pairs in descending order: the places where the array is not ascending. 0 means already sorted ascending. This is exactly the comparison a bubble sort makes on each pass.</p>
+      <button class="totrace" data-preset="rv-mystery">Run both in the pseudocode tracer</button>
+    </details>
+  </div>
+
+  <div class="q">
+    <h3>Q6. Spot and fix a handwritten bubble sort</h3>
+    <p>"Identify the errors and rewrite the correct code." These were the problems in a real handwritten attempt.</p>
+    <details class="sol"><summary>Show the solution</summary>
+      <div class="tw"><table class="t">
+        <thead><tr><th class="num">#</th><th>Problem</th><th>Why it fails</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td>Last swap line was <code>Marks[i]</code> instead of <code>temp</code></td><td>The value in <code>temp</code> is never used: <code>[3, 9, 4, 7]</code> became <code>[9, 9, 7, 7]</code></td></tr>
+          <tr><td class="num">2</td><td><code>NoSwaps ← FALSE</code> placed at the start inside the <code>FOR</code></td><td>The flag is cleared on every comparison, so it no longer means "no swaps in this pass"</td></tr>
+          <tr><td class="num">3</td><td><code>NoSwaps ← TRUE</code> placed unconditionally after the <code>ENDIF</code></td><td>It wipes out the swap record every time, so the flag always says "no swaps"</td></tr>
+          <tr><td class="num">4</td><td><code>UNTIL NoSwaps = FALSE</code></td><td>Back to front: the loop ends after the first pass that does swap</td></tr>
+          <tr><td class="num">5</td><td><code>=</code> instead of <code>←</code> in the <code>FOR</code>, mixed case</td><td>Style marks: use <code>FOR i ← 1 TO Top - 1</code> and keep <code>TRUE</code>/<code>FALSE</code> consistent</td></tr>
+        </tbody>
+      </table></div>
+<pre class="ps">Top ← 4
+REPEAT
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Marks[i] < Marks[i + 1] THEN
+         temp ← Marks[i]
+         Marks[i] ← Marks[i + 1]
+         Marks[i + 1] ← temp
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0</pre>
+      <p>On <code>[3, 9, 4, 7]</code>: pass 1 makes 3 swaps (9, 4, 7, 3), pass 2 makes 1 (9, 7, 4, 3), pass 3 makes 0 and NoSwaps stays TRUE. <b>3 passes, 6 comparisons, 4 swaps.</b></p>
+      <button class="lablink" data-lab="3,9,4,7|desc|B|notemp">See bug 1 in the lab</button>
+      <button class="lablink" data-lab="3,9,4,7|desc|B|untilfalse">See bug 4 in the lab</button>
+    </details>
+  </div>
+</section>
+
+<section id="technique">
+  <h2><span class="no">10</span>Exam technique</h2>
+  <p>Knowing the algorithms is half the job. The other half is putting the answer in the form that earns the marks.</p>
+  <h3>What the command word asks for</h3>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Command word</th><th>What to write</th></tr></thead>
+    <tbody>
+      <tr><td>Complete the trace table</td><td>Fill every cell, one row per change. Write only the values that change on that row; keep array columns as full lists such as 9, 4, 7, 3</td></tr>
+      <tr><td>State / Give</td><td>A short fact, no explanation needed</td></tr>
+      <tr><td>Identify the error</td><td>Name the <b>line</b>, and say what is wrong with it</td></tr>
+      <tr><td>Correct / Rewrite</td><td>The corrected line or block of pseudocode, not just a description</td></tr>
+      <tr><td>Describe what the algorithm does</td><td>What happens to the <b>data</b> ("rotates the array one place left"), not what each line does</td></tr>
+      <tr><td>Write pseudocode / an algorithm</td><td>Complete, declared, properly indented code in 9618 style</td></tr>
+      <tr><td>Explain</td><td>A statement plus a reason ("it reads <code>Marks[i + 1]</code>, which does not exist when <code>i = Top</code>")</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What a bubble sort mark scheme usually rewards</h3>
+  <p>Each of these is typically a separate mark, so check that all of them are on the page:</p>
+  <ol>
+    <li>A loop that repeats passes (<code>REPEAT … UNTIL</code> or an outer <code>FOR</code>).</li>
+    <li>An inner loop over <b>adjacent</b> pairs, from 1 up to one less than the end.</li>
+    <li>A correct comparison of <code>Marks[i]</code> and <code>Marks[i + 1]</code>, in the direction asked for.</li>
+    <li>A swap that uses a temporary variable.</li>
+    <li>A flag set before each pass, cleared inside the <code>IF</code> when a swap happens, and tested at the end of the pass.</li>
+    <li>A correct end condition, and for "efficient" versions the shrinking <code>Top</code>.</li>
+    <li>For parallel arrays, the second array swapped in the same <code>IF</code>.</li>
+  </ol>
+  <p class="rule"><b>Timing:</b> about 1.5 minutes per mark. A 3-mark trace is around 5 minutes, a 10-mark "write the algorithm" around 15. If you are stuck, write the parts you know (the declaration, the loop header, the swap): they usually carry marks on their own.</p>
+  <h3>Writing 9618 pseudocode so nothing is lost</h3>
+  <ul>
+    <li>Use <code>←</code> for assignment and <code>=</code> only for comparison. In handwriting, an arrow or <code>&lt;-</code> is accepted.</li>
+    <li>Declare arrays: <code>DECLARE Marks : ARRAY[1:4] OF INTEGER</code>.</li>
+    <li>Indent every loop and <code>IF</code> body, and write the closing keyword (<code>NEXT i</code>, <code>ENDIF</code>, <code>ENDWHILE</code>, <code>UNTIL</code>).</li>
+    <li>One case for keywords (all capitals), one for variable names, the same throughout.</li>
+    <li>Meaningful names (<code>NoSwaps</code>, <code>Top</code>, <code>temp</code>), single letters only for loop counters.</li>
+    <li>Never run the index off the ends: check the first and last passes of every loop.</li>
+  </ul>
+  <h3>Habits that save marks</h3>
+  <ul>
+    <li>Trace with <b>real small data</b> (2 or 3 items) before you write the final answer.</li>
+    <li>Write the array after <b>every swap</b> in a trace table. Rows are where marks are.</li>
+    <li>When a question says "output", find what is printed and where. An <code>OUTPUT</code> inside a loop prints many times.</li>
+    <li>Read the direction word again: <b>highest first</b> or <b>lowest first</b>.</li>
+    <li>A loop variable used after the loop is usually one past the end. Trace it, do not assume.</li>
+  </ul>
+  <h3>Self-check before you hand in</h3>
+  <ul class="chk" id="selfcheck">
+    <li><label><input type="checkbox"><span>Every array is declared, with the right bounds and type.</span></label></li>
+    <li><label><input type="checkbox"><span>Every loop starts and ends at the right index (no 0, no n + 1).</span></label></li>
+    <li><label><input type="checkbox"><span>Totals, counts and flags are reset <b>where</b> they need to be reset.</span></label></li>
+    <li><label><input type="checkbox"><span>The swap uses a temp, and every parallel array is swapped.</span></label></li>
+    <li><label><input type="checkbox"><span>The comparison direction matches the question.</span></label></li>
+    <li><label><input type="checkbox"><span>Every IF has ENDIF, every FOR has NEXT, every WHILE has ENDWHILE.</span></label></li>
+    <li><label><input type="checkbox"><span>I traced my code on at least one tiny example.</span></label></li>
+    <li><label><input type="checkbox"><span>My trace table has a row for every change, and the final row matches the output.</span></label></li>
+    <li><label><input type="checkbox"><span>I answered what was asked: a trace, a fix, a description or a rewrite.</span></label></li>
+  </ul>
+  <button id="clearcheck">Clear the ticks</button>
+</section>
+
+<section id="practice">
+  <h2><span class="no">11</span>Practice questions with answers</h2>
+  <p>Try each on paper in exam conditions, then open the answer. Tick the ones you got fully right to add up your score out of 29.</p>
+
+  <div class="q" data-marks="5">
+    <h3>Q1 <span class="marks">5 marks</span></h3>
+    <p><code>Data</code> holds <code>[6, 2, 9, 1]</code>. Complete a trace of this ascending bubble sort showing the array after each pass, then state the number of passes, comparisons and swaps.</p>
+<pre class="ps">Top ← 4
+REPEAT
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Data[i] > Data[i + 1] THEN
+         temp ← Data[i]
+         Data[i] ← Data[i + 1]
+         Data[i + 1] ← temp
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0</pre>
+    <details class="sol"><summary>Show the answer</summary>
+      <div class="tw" style="max-width:480px"><table class="t">
+        <thead><tr><th class="num">Pass</th><th class="num">Swaps</th><th>Array after</th><th class="num">Comparisons</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="num">2</td><td>2, 6, 1, 9</td><td class="num">3</td></tr>
+          <tr><td class="num">2</td><td class="num">1</td><td>2, 1, 6, 9</td><td class="num">2</td></tr>
+          <tr><td class="num">3</td><td class="num">1</td><td>1, 2, 6, 9</td><td class="num">1</td></tr>
+          <tr><td class="num">4</td><td class="num">0</td><td>1, 2, 6, 9</td><td class="num">0</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>4 passes, 6 comparisons, 4 swaps.</b> The 4 swaps match the 4 inversions (6, 2), (6, 1), (2, 1), (9, 1). Pass 4 makes no comparisons because <code>Top = 1</code>: the <code>FOR</code> runs zero times, the flag stays TRUE and the loop ends.</p>
+      <button class="lablink" data-lab="6,2,9,1|asc|B">Step through it in the lab</button>
+    </details>
+    <label class="got"><input type="checkbox">I got this right</label>
+  </div>
+
+  <div class="q" data-marks="3">
+    <h3>Q2 <span class="marks">3 marks</span></h3>
+    <p>This code should output the largest value in <code>Data</code>. With <code>Data = [-5, -2, -9]</code> and <code>n = 3</code> it outputs 0. Identify the error and write the corrected code.</p>
+<pre class="ps">Max ← 0
+FOR i ← 1 TO n
+   IF Data[i] > Max THEN
+      Max ← Data[i]
+   ENDIF
+NEXT i
+OUTPUT Max</pre>
+    <details class="sol"><summary>Show the answer</summary>
+      <p><code>Max</code> starts at 0 and no item is greater than 0, so the <code>IF</code> is never true and 0 is output. The correct maximum is −2. Fix: start from the first item and loop from the second.</p>
+<pre class="ps">Max ← Data[1]
+FOR i ← 2 TO n
+   IF Data[i] > Max THEN
+      Max ← Data[i]
+   ENDIF
+NEXT i
+OUTPUT Max</pre>
+    </details>
+    <label class="got"><input type="checkbox">I got this right</label>
+  </div>
+
+  <div class="q" data-marks="5">
+    <h3>Q3 <span class="marks">5 marks</span></h3>
+    <p><code>Grid</code> is the 3 by 4 array from worked Q4. Write pseudocode to output the total of each row, then the total of the whole grid. Give the values it outputs.</p>
+    <details class="sol"><summary>Show the answer</summary>
+<pre class="ps">GrandTotal ← 0
+FOR r ← 1 TO 3
+   RowTotal ← 0
+   FOR c ← 1 TO 4
+      RowTotal ← RowTotal + Grid[r, c]
+   NEXT c
+   OUTPUT RowTotal
+   GrandTotal ← GrandTotal + RowTotal
+NEXT r
+OUTPUT GrandTotal</pre>
+      <p>Output: <b>270, 345, 195</b>, then <b>810</b>. Marks come from: <code>RowTotal</code> reset inside the outer loop, a nested loop over both indices, and <code>GrandTotal</code> set once outside both loops.</p>
+      <button class="totrace" data-preset="rv-grid">Run in the pseudocode tracer</button>
+    </details>
+    <label class="got"><input type="checkbox">I got this right</label>
+  </div>
+
+  <div class="q" data-marks="4">
+    <h3>Q4 <span class="marks">4 marks</span></h3>
+    <p><code>Data</code> holds <code>[10, 20, 30, 40, 50]</code> and <code>n = 5</code>. Write pseudocode to delete the item at position <code>p = 3</code> by shifting the later items down, and state the contents of <code>Data</code> and the value of <code>n</code> afterwards.</p>
+    <details class="sol"><summary>Show the answer</summary>
+<pre class="ps">FOR i ← p TO n - 1
+   Data[i] ← Data[i + 1]
+NEXT i
+n ← n - 1</pre>
+      <p>Afterwards <code>Data</code> is <b>[10, 20, 40, 50]</b> and <b>n = 4</b>. Position 5 still holds an old 50, but it is outside the first n items. The loop stops at <code>n - 1</code> because <code>i = n</code> would read <code>Data[n + 1]</code>.</p>
+      <button class="totrace" data-preset="rv-delete">Run in the pseudocode tracer</button>
+    </details>
+    <label class="got"><input type="checkbox">I got this right</label>
+  </div>
+
+  <div class="q" data-marks="8">
+    <h3>Q5 <span class="marks">8 marks</span></h3>
+    <p>Parallel arrays <code>Names = [Zara, Omar, Hina, Bilal]</code> and <code>Scores = [55, 80, 62, 91]</code> are to be sorted into alphabetical order of name, each score staying with its name. Write the pseudocode, then state the final order and the number of swaps.</p>
+    <details class="sol"><summary>Show the answer</summary>
+<pre class="ps">Top ← 4
+REPEAT
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Names[i] > Names[i + 1] THEN
+         tempName ← Names[i]
+         Names[i] ← Names[i + 1]
+         Names[i + 1] ← tempName
+         tempScore ← Scores[i]
+         Scores[i] ← Scores[i + 1]
+         Scores[i + 1] ← tempScore
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0</pre>
+      <div class="tw" style="max-width:520px"><table class="t">
+        <thead><tr><th class="num">Pass</th><th>Names after</th><th>Scores after</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td>Omar, Hina, Bilal, Zara</td><td>80, 62, 91, 55</td></tr>
+          <tr><td class="num">2</td><td>Hina, Bilal, Omar, Zara</td><td>62, 91, 80, 55</td></tr>
+          <tr><td class="num">3</td><td>Bilal, Hina, Omar, Zara</td><td>91, 62, 80, 55</td></tr>
+          <tr><td class="num">4</td><td>Bilal, Hina, Omar, Zara</td><td>91, 62, 80, 55</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>Bilal 91, Hina 62, Omar 80, Zara 55</b>, with <b>6 swaps</b> over 4 passes and 6 comparisons. The names start in exactly reverse order, so this is the worst case: the swaps equal the 6 inversions. <code>&gt;</code> compares strings character by character, so it works for names in the same case; mixed case sorts capitals first.</p>
+      <button class="totrace" data-preset="rv-names">Run in the pseudocode tracer</button>
+    </details>
+    <label class="got"><input type="checkbox">I got this right</label>
+  </div>
+
+  <div class="q" data-marks="4">
+    <h3>Q6 <span class="marks">4 marks</span></h3>
+    <p>Write a function <code>IsSorted</code> that returns <code>TRUE</code> if the first <code>n</code> items of the global array <code>Data</code> are in ascending order (equal neighbours allowed), and <code>FALSE</code> otherwise. State the result for <code>[1, 3, 3, 8]</code>, <code>[1, 5, 2]</code> and <code>[7]</code>.</p>
+    <details class="sol"><summary>Show the answer</summary>
+<pre class="ps">FUNCTION IsSorted(n : INTEGER) RETURNS BOOLEAN
+   FOR i ← 1 TO n - 1
+      IF Data[i] > Data[i + 1] THEN
+         RETURN FALSE
+      ENDIF
+   NEXT i
+   RETURN TRUE
+ENDFUNCTION</pre>
+      <p><code>[1, 3, 3, 8]</code> gives <b>TRUE</b>, <code>[1, 5, 2]</code> gives <b>FALSE</b> (5 &gt; 2), and <code>[7]</code> gives <b>TRUE</b> (the loop runs zero times). <code>RETURN TRUE</code> goes <b>after</b> the loop: inside it, the function would return after checking only the first pair.</p>
+      <button class="totrace" data-preset="rv-issorted">Run in the pseudocode tracer</button>
+    </details>
+    <label class="got"><input type="checkbox">I got this right</label>
+  </div>
+
+  <div class="score" aria-live="polite"><span>Your score</span><b id="score">0 / 29</b><span id="scoremsg">Tick the questions you got fully right.</span></div>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap">Based on the notes <i>Solving difficult pseudocode array and bubble sort questions</i> (16 Dec 2026). Every result on this page was checked by running the code.</div></footer>
+
+<script>
+{
+/*ENGINE*/
+const BUGS = {
+  '': {name: 'No bug'},
+  notemp: {name: 'Swap without temp', data: [3, 9, 4, 7], line: 'Last swap line is <code>Marks[i + 1] ← Marks[i]</code>', symptom: 'Duplicates appear and values vanish: <code>[3, 9, 4, 7]</code> becomes <code>[9, 9, 7, 7]</code>', fix: '<code>Marks[i + 1] ← temp</code>'},
+  flaginside: {name: 'Flag reset inside the FOR', data: [4, 3, 5, 1], line: 'Flag reset inside the <code>FOR</code>', symptom: 'Stops too early with an unsorted list: <code>[4, 3, 5, 1]</code> ends as <code>[4, 5, 3, 1]</code>', fix: 'Set the flag once, before the <code>FOR</code>'},
+  flagafter: {name: 'Flag set to TRUE after the ENDIF', data: [3, 9, 4, 7], line: 'Flag set to "no swaps" after the <code>ENDIF</code>', symptom: 'The flag can never record a swap, so the loop ends after one pass: <code>[3, 9, 4, 7]</code> ends as <code>[9, 4, 7, 3]</code>', fix: 'Change the flag only <b>inside</b> the <code>IF</code>'},
+  noreset: {name: 'Flag set once before the REPEAT', data: [3, 9, 4, 7], line: 'Flag set once before the <code>REPEAT</code>, never reset', symptom: 'Output is correct, but it never exits early: it always runs until <code>Top = 0</code> (4 passes instead of 3)', fix: 'Reset it at the start of <b>every</b> pass'},
+  untilfalse: {name: 'UNTIL NoSwaps = FALSE', data: [3, 9, 4, 7], line: 'Wrong exit test: <code>UNTIL NoSwaps = FALSE</code>', symptom: 'Stops after the first pass that swaps: <code>[3, 9, 4, 7]</code> ends as <code>[9, 4, 7, 3]</code>', fix: '<code>UNTIL NoSwaps = TRUE OR Top = 0</code>'},
+  totop: {name: 'FOR i ← 1 TO Top', data: [3, 9, 4, 7], line: '<code>FOR i ← 1 TO Top</code>', symptom: 'Reads <code>Marks[Top + 1]</code>, which is outside the data: an error, or garbage swapped in', fix: '<code>FOR i ← 1 TO Top - 1</code>'},
+  top2: {name: 'Top ← Top - 2', data: [1, 2, 3, 4, 5, 6], line: '<code>Top ← Top - 2</code>', symptom: 'Skips items: <code>[1, 2, 3, 4, 5, 6]</code> (highest first) ends as <code>[4, 3, 5, 2, 6, 1]</code>', fix: '<code>Top ← Top - 1</code>'},
+  wrongdir: {name: 'Wrong comparison direction', data: [3, 9, 4, 7], line: 'Wrong comparison direction', symptom: 'Sorted the wrong way: <code>&gt;</code> on a highest-first question gives <code>[3, 4, 7, 9]</code>', fix: 'Match <code>&lt;</code> or <code>&gt;</code> to the question'}
+};
+const tf = b => b === null || b === undefined ? '' : (b ? 'TRUE' : 'FALSE');
+function opOf(o){ return (o.order === 'desc') !== (o.bug === 'wrongdir') ? '<' : '>'; }
+
+function codeLines(o){
+  const op = opOf(o), L = [];
+  const add = (k, t, ind, bad) => L.push({k, t: '   '.repeat(ind) + t, bad: !!bad});
+  if (o.ver === 'A'){
+    add('pfor', 'FOR Pass ← 1 TO n - 1', 0);
+    add('for', 'FOR i ← 1 TO n - Pass', 1);
+    add('ifl', `IF Marks[i] ${op} Marks[i + 1] THEN`, 2);
+    add('temp', 'temp ← Marks[i]', 3);
+    add('s1', 'Marks[i] ← Marks[i + 1]', 3);
+    add('s2', 'Marks[i + 1] ← temp', 3);
+    add('endif', 'ENDIF', 2);
+    add('next', 'NEXT i', 1);
+    add('pnext', 'NEXT Pass', 0);
+    return L;
+  }
+  add('top', 'Top ← n', 0);
+  if (o.bug === 'noreset') add('flag', 'NoSwaps ← TRUE', 0, true);
+  add('rep', 'REPEAT', 0);
+  if (o.bug !== 'noreset' && o.bug !== 'flaginside') add('flag', 'NoSwaps ← TRUE', 1);
+  add('for', o.bug === 'totop' ? 'FOR i ← 1 TO Top' : 'FOR i ← 1 TO Top - 1', 1, o.bug === 'totop');
+  if (o.bug === 'flaginside') add('flag', 'NoSwaps ← TRUE', 2, true);
+  add('ifl', `IF Marks[i] ${op} Marks[i + 1] THEN`, 2, o.bug === 'wrongdir');
+  add('temp', 'temp ← Marks[i]', 3);
+  add('s1', 'Marks[i] ← Marks[i + 1]', 3);
+  add('s2', o.bug === 'notemp' ? 'Marks[i + 1] ← Marks[i]' : 'Marks[i + 1] ← temp', 3, o.bug === 'notemp');
+  add('nos', 'NoSwaps ← FALSE', 3);
+  add('endif', 'ENDIF', 2);
+  if (o.bug === 'flagafter') add('nos2', 'NoSwaps ← TRUE', 2, true);
+  add('next', 'NEXT i', 1);
+  add('dec', o.bug === 'top2' ? 'Top ← Top - 2' : 'Top ← Top - 1', 1, o.bug === 'top2');
+  add('until', o.bug === 'untilfalse' ? 'UNTIL NoSwaps = FALSE OR Top = 0' : 'UNTIL NoSwaps = TRUE OR Top = 0', 0, o.bug === 'untilfalse');
+  return L;
+}
+
+function simulate(data, o){
+  const a = data.slice(), n = a.length, S = [], log = [], op = opOf(o);
+  const st = {pass: 0, i: null, top: null, noSwaps: null, temp: null, comps: 0, swaps: 0};
+  const snap = (k, msg, x = {}) => S.push(Object.assign({k, msg, a: a.slice(), log: log.slice(), hi: x.hi || [], chg: x.chg || [], err: !!x.err, done: !!x.done, sc: x.sc || []}, st));
+  const out = (x, y) => op === '<' ? x < y : x > y;
+  function swap(i){
+    st.temp = a[i - 1];
+    snap('temp', `temp ← Marks[${i}], so temp = ${st.temp}.`, {hi: [i - 1, i], sc: ['temp']});
+    a[i - 1] = a[i];
+    snap('s1', `Marks[${i}] ← Marks[${i + 1}]: Marks[${i}] is now ${a[i - 1]}.`, {hi: [i - 1, i], chg: [i - 1]});
+    if (o.bug === 'notemp'){
+      a[i] = a[i - 1];
+      snap('s2', `Marks[${i + 1}] ← Marks[${i}] copies the NEW value ${a[i - 1]}. The old ${st.temp} is lost for good: temp was never used.`, {hi: [i - 1, i], chg: [i]});
+    } else {
+      a[i] = st.temp;
+      snap('s2', `Marks[${i + 1}] ← temp puts ${st.temp} back. Exactly two cells changed.`, {hi: [i - 1, i], chg: [i]});
+    }
+    st.swaps++;
+  }
+  function compare(i){
+    const x = a[i - 1], y = a[i], sw = out(x, y);
+    st.comps++;
+    snap('ifl', `Compare Marks[${i}] = ${x} with Marks[${i + 1}] = ${y}: ${x} ${op} ${y} is ${sw ? 'TRUE, so swap them' : 'FALSE, so leave them'}.`, {hi: [i - 1, i], sc: ['comps']});
+    return sw;
+  }
+  snap(null, `Start: Marks = [${a.join(', ')}], n = ${n}. Sorting ${o.order === 'desc' ? 'highest' : 'lowest'} first${o.bug === 'wrongdir' ? ', but the comparison points the wrong way' : ''}.`);
+  if (o.ver === 'A'){
+    for (let p = 1; p <= n - 1; p++){
+      st.pass = p; st.i = null;
+      const c0 = st.comps, s0 = st.swaps;
+      snap('pfor', `Pass ${p} of ${n - 1}: the inner loop runs ${n - p} time${n - p === 1 ? '' : 's'}.`, {sc: ['pass']});
+      for (let i = 1; i <= n - p; i++){
+        st.i = i;
+        if (compare(i)) swap(i);
+      }
+      st.i = null;
+      log.push({pass: p, top: '', comps: st.comps - c0, swaps: st.swaps - s0, arr: a.slice(), flag: ''});
+      snap('pnext', `End of pass ${p}: [${a.join(', ')}]. Version A has no flag, so it carries on even if nothing moved.`);
+    }
+  } else {
+    st.top = n;
+    snap('top', `Top ← ${n}: the index of the last item.`, {sc: ['top']});
+    if (o.bug === 'noreset'){ st.noSwaps = true; snap('flag', 'NoSwaps ← TRUE, but only once, before the REPEAT. Nothing ever sets it back to TRUE.', {sc: ['noSwaps']}); }
+    for (let guard = 0; guard < 60; guard++){
+      st.pass++; st.i = null; st.temp = null;
+      const c0 = st.comps, s0 = st.swaps, topDuring = st.top;
+      snap('rep', `REPEAT: pass ${st.pass} starts with Top = ${st.top}.`, {sc: ['pass']});
+      if (o.bug !== 'noreset' && o.bug !== 'flaginside'){ st.noSwaps = true; snap('flag', 'NoSwaps ← TRUE: assume nothing will move in this pass.', {sc: ['noSwaps']}); }
+      const last = o.bug === 'totop' ? st.top : st.top - 1;
+      for (let i = 1; i <= last; i++){
+        st.i = i;
+        if (o.bug === 'flaginside'){ st.noSwaps = true; snap('flag', `NoSwaps ← TRUE inside the FOR: any swap recorded earlier in this pass is forgotten.`, {sc: ['noSwaps']}); }
+        if (i + 1 > n){
+          snap('ifl', `Marks[${i + 1}] does not exist: the array stops at Marks[${n}]. The FOR ran to Top instead of Top - 1.`, {hi: [i - 1], err: true});
+          return S;
+        }
+        if (compare(i)){
+          swap(i);
+          st.noSwaps = false;
+          snap('nos', 'NoSwaps ← FALSE: a swap happened in this pass.', {sc: ['noSwaps']});
+        }
+        if (o.bug === 'flagafter'){ st.noSwaps = true; snap('nos2', 'NoSwaps ← TRUE after the ENDIF: the record of any swap is wiped.', {sc: ['noSwaps']}); }
+      }
+      st.i = null;
+      st.top -= o.bug === 'top2' ? 2 : 1;
+      log.push({pass: st.pass, top: topDuring, comps: st.comps - c0, swaps: st.swaps - s0, arr: a.slice(), flag: st.noSwaps});
+      snap('dec', `Top ← ${st.top}. ${o.bug === 'top2' ? 'Two places dropped at once, so an unsorted item is never compared again.' : 'The last unsorted item is now in its final place.'}`, {sc: ['top']});
+      const stop = o.bug === 'untilfalse' ? (st.noSwaps === false || st.top === 0) : (st.noSwaps === true || st.top === 0);
+      const why = o.bug === 'untilfalse' ? `NoSwaps = FALSE is ${tf(st.noSwaps === false)}` : `NoSwaps = TRUE is ${tf(st.noSwaps === true)}`;
+      snap('until', `UNTIL test: ${why}, Top = 0 is ${tf(st.top === 0)}, so the loop ${stop ? 'ends' : 'repeats'}.`);
+      if (stop) break;
+    }
+  }
+  snap(null, `Finished: [${a.join(', ')}] after ${st.pass} pass${st.pass === 1 ? '' : 'es'}, ${st.comps} comparison${st.comps === 1 ? '' : 's'} and ${st.swaps} swap${st.swaps === 1 ? '' : 's'}.`, {done: true});
+  return S;
+}
+/*END ENGINE*/
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const RX = /(\/\/.*$)|("[^"]*"?|'[^']*'?)|\b(DECLARE|CONSTANT|ARRAY|OF|INTEGER|REAL|STRING|CHAR|BOOLEAN|IF|THEN|ELSE|ENDIF|CASE|OTHERWISE|ENDCASE|FOR|TO|STEP|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|RETURNS|RETURN|CALL|INPUT|OUTPUT|AND|OR|NOT|MOD|DIV|TRUE|FALSE|BYREF|BYVAL)\b|\b(\d+)\b/g;
+function hl(line){
+  let out = '', last = 0;
+  line.replace(RX, (m, c, s, k, n, i) => {
+    out += esc(line.slice(last, i));
+    out += `<span class="${c ? 'c' : s ? 's' : k ? 'k' : 'n'}">${esc(m)}</span>`;
+    last = i + m.length; return m;
+  });
+  return out + esc(line.slice(last));
+}
+for (const p of document.querySelectorAll('pre.ps')) p.innerHTML = '<code>' + p.textContent.split('\n').map(hl).join('\n') + '</code>';
+
+const store = {get(k){ try { return JSON.parse(localStorage.getItem('pv-arrays:' + k)); } catch (e){ return null; } }, set(k, v){ try { localStorage.setItem('pv-arrays:' + k, JSON.stringify(v)); } catch (e){} }};
+const inFrame = window.parent !== window;
+const traceIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>';
+for (const b of document.querySelectorAll('.totrace')){
+  if (!inFrame){ b.hidden = true; continue; }
+  b.innerHTML = traceIcon + b.innerHTML;
+  b.addEventListener('click', () => window.parent.postMessage({open: 'tracer', preset: b.dataset.preset}, '*'));
+}
+
+/* lab */
+const L = {steps: [], i: 0, timer: null, code: []};
+const bugSel = $('lbug');
+for (const [k, b] of Object.entries(BUGS)) bugSel.add(new Option(b.name, k));
+function parseData(s){
+  const parts = s.split(/[\s,;]+/).filter(Boolean);
+  if (parts.length < 2 || parts.length > 10) return null;
+  const v = parts.map(Number);
+  return v.every(x => Number.isInteger(x) && Math.abs(x) < 1000) ? v : null;
+}
+function stopPlay(){ clearInterval(L.timer); L.timer = null; $('lplayicon').setAttribute('d', 'M7 5v14l12-7z'); $('lplay').setAttribute('aria-label', 'Play'); }
+function loadLab(){
+  stopPlay();
+  const data = parseData($('ldata').value);
+  const o = {order: $('lorder').value, ver: $('lver').value, bug: bugSel.value};
+  if (o.bug && o.ver === 'A'){ $('lver').value = 'B'; o.ver = 'B'; }
+  const b = BUGS[o.bug];
+  $('lsym').innerHTML = o.bug ? `<b>Bug:</b> ${b.line}. <b>Symptom:</b> ${b.symptom}. <b>Fix:</b> ${b.fix}.` : '';
+  if (!data){
+    L.steps = []; $('lwhat').className = 'what err'; $('lwhat').textContent = 'Type 2 to 10 whole numbers separated by commas, then press Load.';
+    return;
+  }
+  L.code = codeLines(o);
+  $('lcode').innerHTML = L.code.map(l => `<li class="${l.bad ? 'bad' : ''}"><span>${hl(l.t)}${l.bad ? '<span class="tag">BUG</span>' : ''}</span></li>`).join('');
+  L.steps = simulate(data, o);
+  L.n = data.length; L.ver = o.ver; L.bug = o.bug;
+  $('lslider').max = L.steps.length - 1;
+  go(0);
+}
+function go(i){
+  if (!L.steps.length) return;
+  L.i = Math.max(0, Math.min(L.steps.length - 1, i));
+  const s = L.steps[L.i], p = L.steps[L.i - 1];
+  const lis = $('lcode').children;
+  L.code.forEach((l, j) => lis[j].classList.toggle('cur', l.k === s.k));
+  const cur = L.code.findIndex(l => l.k === s.k);
+  if (cur >= 0) { const el = lis[cur], box = $('lcode'); if (el.offsetTop < box.scrollTop || el.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = el.offsetTop - 40; }
+  const fixedFrom = L.ver === 'B' ? (s.top === null ? 99 : s.top) : (s.pass ? L.n - s.pass + (s.k === 'pnext' || s.done ? 0 : 1) : 99);
+  $('larr').innerHTML = s.a.map((v, j) => {
+    const mk = [];
+    if (s.i !== null && j === s.i - 1) mk.push('i');
+    if (s.i !== null && j === s.i) mk.push('i+1');
+    if (L.ver === 'B' && s.top !== null && j === s.top - 1) mk.push('Top');
+    const cls = ['box', s.hi.includes(j) ? 'hi' : '', s.chg.includes(j) ? 'chg' : '', j >= fixedFrom && !L.bug ? 'done' : ''].join(' ');
+    return `<div class="${cls}"><span class="ix">[${j + 1}]</span><span class="v">${v}</span><span class="mk">${mk.join(' ')}</span></div>`;
+  }).join('');
+  const stat = (key, label, val) => `<div class="stat${s.sc.includes(key) ? ' chg' : ''}"><span>${label}</span><b>${val === null || val === undefined || val === '' ? '–' : val}</b></div>`;
+  $('lstats').innerHTML = stat('pass', 'Pass', s.pass || null) + stat('i', 'i', s.i) + (L.ver === 'B' ? stat('top', 'Top', s.top) : '') + stat('temp', 'temp', s.temp) + (L.ver === 'B' ? stat('noSwaps', 'NoSwaps', tf(s.noSwaps)) : '') + stat('comps', 'Comparisons', s.comps) + stat('swaps', 'Swaps', s.swaps);
+  $('lwhat').className = 'what' + (s.err ? ' err' : '');
+  $('lwhat').textContent = s.msg;
+  $('lcount').textContent = `Step ${L.i + 1} of ${L.steps.length}`;
+  $('lslider').value = L.i;
+  $('llog').innerHTML = s.log.length ? s.log.map(r => `<tr><td class="num">${r.pass}</td><td class="num">${r.top === '' ? '–' : r.top}</td><td class="num">${r.comps}</td><td class="num">${r.swaps}</td><td>${r.arr.join(', ')}</td><td>${r.flag === '' ? '–' : tf(r.flag)}</td></tr>`).join('') : '<tr><td colspan="6" style="color:var(--mute)">A row appears here at the end of each pass.</td></tr>';
+}
+$('lgo').addEventListener('click', loadLab);
+$('ldata').addEventListener('keydown', e => { if (e.key === 'Enter') loadLab(); });
+$('lorder').addEventListener('change', loadLab);
+$('lver').addEventListener('change', () => { if ($('lver').value === 'A') bugSel.value = ''; loadLab(); });
+bugSel.addEventListener('change', () => {
+  const b = BUGS[bugSel.value];
+  if (b.data){ $('ldata').value = b.data.join(', '); $('lorder').value = 'desc'; $('lver').value = 'B'; }
+  loadLab();
+});
+$('lfirst').addEventListener('click', () => { stopPlay(); go(0); });
+$('lprev').addEventListener('click', () => { stopPlay(); go(L.i - 1); });
+$('lnext').addEventListener('click', () => { stopPlay(); go(L.i + 1); });
+$('llast').addEventListener('click', () => { stopPlay(); go(L.steps.length - 1); });
+$('lslider').addEventListener('input', e => { stopPlay(); go(+e.target.value); });
+$('lplay').addEventListener('click', () => {
+  if (L.timer){ stopPlay(); return; }
+  if (L.i >= L.steps.length - 1) go(0);
+  $('lplayicon').setAttribute('d', 'M6 5h4v14H6zM14 5h4v14h-4z'); $('lplay').setAttribute('aria-label', 'Pause');
+  L.timer = setInterval(() => { if (L.i >= L.steps.length - 1) stopPlay(); else go(L.i + 1); }, 650);
+});
+document.querySelector('.labbox').addEventListener('keydown', e => {
+  if (e.target.closest('input,select')) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); stopPlay(); go(L.i + 1); }
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); stopPlay(); go(L.i - 1); }
+});
+function openLab(spec){
+  const [d, order, ver, bug] = spec.split('|');
+  $('ldata').value = d.split(',').join(', ');
+  $('lorder').value = order; $('lver').value = ver; bugSel.value = bug || '';
+  loadLab();
+  location.hash = 'lab';
+}
+for (const b of document.querySelectorAll('.lablink')) b.addEventListener('click', () => openLab(b.dataset.lab));
+const tb = document.querySelector('#bugtable tbody');
+for (const [k, b] of Object.entries(BUGS)){
+  if (!k) continue;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${b.line}</td><td>${b.symptom}</td><td>${b.fix}</td><td></td>`;
+  const btn = document.createElement('button'); btn.textContent = 'Open in lab';
+  btn.addEventListener('click', () => openLab(`${b.data.join(',')}|desc|B|${k}`));
+  tr.lastChild.appendChild(btn); tb.appendChild(tr);
+}
+tb.insertAdjacentHTML('beforeend', '<tr><td>Only one parallel array swapped</td><td>Names no longer match their marks</td><td>Swap every array in the same <code>IF</code></td><td></td></tr>');
+loadLab();
+
+/* self-check and score */
+const checks = [...document.querySelectorAll('#selfcheck input')];
+const sc = store.get('check') || [];
+checks.forEach((c, j) => { c.checked = !!sc[j]; c.addEventListener('change', () => store.set('check', checks.map(x => x.checked))); });
+$('clearcheck').addEventListener('click', () => { checks.forEach(c => c.checked = false); store.set('check', []); });
+const qs = [...document.querySelectorAll('#practice .q')];
+const got = store.get('got') || [];
+function score(){
+  let s = 0;
+  qs.forEach(q => { if (q.querySelector('.got input').checked) s += +q.dataset.marks; });
+  $('score').textContent = `${s} / 29`;
+  const pct = Math.round(s / 29 * 100);
+  const any = qs.some(q => q.querySelector('.got input').checked);
+  $('scoremsg').textContent = !any ? 'Tick the questions you got fully right.' : pct >= 70 ? `${pct}%. Above the 70% line.` : `${pct}%. Below 70%: go back to the trace tables (section 5), the bug catalogue (section 8) or writing complete code (sections 3 and 6) for the ones you missed.`;
+}
+qs.forEach((q, j) => { const c = q.querySelector('.got input'); c.checked = !!got[j]; c.addEventListener('change', () => { store.set('got', qs.map(x => x.querySelector('.got input').checked)); score(); }); });
+score();
+
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+}
+</script>
+</body>
+</html>

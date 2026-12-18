@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9618 Computer Science</title>
+<meta name="claude:search" content="A free study site for AS and A Level Computer Science (9618) with tabs for a pseudocode tracer, stacks and queues with pointers, the CPU fetch-execute cycle, mark-scheme practice for stacks, queues and linked lists, a logic gate circuit builder, an array exam question guide, arrays and bubble sort, and rapid revision. Students step through code and examples and watch variables, pointers and registers change.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE everyday study tool: a quiet frame that gets out of the way of the tools
+   IDEA a binder with tabbed sections: home, tracer, data structures, processor, and two revision guides
+   PICTURE the open tool itself fills the screen under one slim tab bar
+   COLOUR white ground, black ink, mint #b8f5d0 marks the open tab; night black with mint ink
+   TYPE Space Grotesk 700 for the name, Inter for tabs
+   LAYOUT one bar (name left, tabs right, wrapping under on phones), the tool fills the rest */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#dcdcdc,#2c2c2c);--mint:light-dark(#b8f5d0,#1c3b2a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px max(2vw,16px);border-bottom:3px solid var(--ink)}
+.brand{color:inherit;text-decoration:none}
+.brand b{font:700 20px/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;display:block}
+.brand span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.tabs a{flex:none;display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 14px;border:1.5px solid var(--rule);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.tabs a small{font-weight:400;font-size:12.5px;color:var(--mute)}
+.tabs a:hover{border-color:var(--ink)}
+.tabs a[aria-selected=true]{background:var(--mint);border-color:var(--ink)}
+.tabs a[aria-selected=true] small{color:var(--ink)}
+.tabs a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#views{flex:1;position:relative;min-height:0}
+#views iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#views iframe[hidden]{display:none}
+@media(max-width:640px){.tabs a small{display:none}.brand span{display:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#home"><b>9618 Computer Science</b><span>Interactive AS and A Level revision</span></a>
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <a role="tab" href="#home" data-v="home" aria-selected="true">Home<small>start here</small></a>
+    <a role="tab" href="#tracer" data-v="tracer" aria-selected="false">Pseudocode tracer<small>step through any program</small></a>
+    <a role="tab" href="#stacks-queues" data-v="stacks-queues" aria-selected="false">Stacks and queues<small>push, pop, enqueue, dequeue</small></a>
+    <a role="tab" href="#cpu-cycle" data-v="cpu-cycle" aria-selected="false">CPU and F-E cycle<small>registers, buses, interrupts</small></a>
+    <a role="tab" href="#adt" data-v="adt" aria-selected="false">ADT exam practice<small>marked like the mark scheme</small></a>
+    <a role="tab" href="#gates" data-v="gates" aria-selected="false">Logic gates<small>build circuits, flip inputs</small></a>
+    <a role="tab" href="#arrays" data-v="arrays" aria-selected="false">Arrays and sorting<small>patterns, bubble sort lab, practice</small></a>
+    <a role="tab" href="#arrayq" data-v="arrayq" aria-selected="false">Array questions<small>8 exam question types</small></a>
+    <a role="tab" href="#revision" data-v="revision" aria-selected="false">Rapid revision<small>bits, gates, lists, SDLC</small></a>
+  </nav>
+</header>
+<div id="views"></div>
+<script>
+{
+const V = {home: ['home.html', 'Home'], tracer: ['tracer.html', 'Pseudocode tracer'], 'stacks-queues': ['stacks.html', 'Stacks and queues'], 'cpu-cycle': ['cpu.html', 'CPU and fetch-execute cycle'], adt: ['adt.html', 'ADT exam practice'], gates: ['gates.html', 'Logic gate builder'], arrays: ['arrays.html', 'Arrays and bubble sort'], arrayq: ['arrayq.html', 'Array question guide'], revision: ['revise.html', 'Rapid revision']};
+const frames = {}, pending = {};
+const theme = () => document.documentElement.getAttribute('data-theme');
+const send = (f, msg) => { try { f.contentWindow.postMessage(msg, '*'); } catch (e) {} };
+function show(v){
+  if (!V[v]) v = 'home';
+  for (const a of document.querySelectorAll('.tabs a')) a.setAttribute('aria-selected', a.dataset.v === v ? 'true' : 'false');
+  if (!frames[v]){
+    const f = document.createElement('iframe');
+    f.src = V[v][0]; f.title = V[v][1];
+    f.addEventListener('load', () => {
+      f.dataset.ready = '1';
+      send(f, {theme: theme()});
+      if (pending[v]){ send(f, pending[v]); delete pending[v]; }
+    });
+    document.getElementById('views').appendChild(f);
+    frames[v] = f;
+  }
+  for (const k in frames) frames[k].hidden = k !== v;
+  document.title = v === 'home' ? '9618 Computer Science' : V[v][1] + ' · 9618 Computer Science';
+}
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+window.addEventListener('message', e => {
+  if (!Object.values(frames).some(f => f.contentWindow === e.source)) return;
+  const d = e.data || {};
+  if (!d.open || !V[d.open]) return;
+  if (d.preset){
+    const f = frames[d.open];
+    if (f && f.dataset.ready) send(f, {preset: d.preset}); else pending[d.open] = {preset: d.preset};
+  }
+  location.hash = d.open;
+});
+new MutationObserver(() => { for (const f of Object.values(frames)) send(f, {theme: theme()}); })
+  .observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+show(location.hash.slice(1) || 'home');
+}
+</script>
+</body>
+</html>

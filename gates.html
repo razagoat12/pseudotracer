@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logic gate builder</title>
+<meta name="claude:search" content="A logic circuit builder for AS and A Level Computer Science (9618). Add AND, OR, NOT, NAND, NOR and XOR gates, drag wires between them and flip input switches to watch 1s and 0s travel to the output lamps, with the Boolean expression and a live truth table. Circuits can also be built automatically from an expression, and the truth table can be hidden for practice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* VOICE a lab bench: say what to tap, then let the circuit do the explaining
+   IDEA a breadboard you can flip: every wire shows its 1 or 0 as you change the switches
+   PICTURE a dotted board with switches on the left, gate symbols in the middle, lamps on the right; live wires glow green
+   COLOUR white ground, black ink, mint for panels; a brighter green only for wires carrying 1; red only for errors and unconnected pins
+   TYPE Space Grotesk 700 for titles and labels, Inter for text, JetBrains Mono for bits and expressions
+   LAYOUT controls row, then board | panel (inputs, outputs, selected gate, truth table); stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f4f5f2,#121412);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--hi:light-dark(#14a552,#45e68a);--lo:light-dark(#a3a8ad,#4d5257);--err:light-dark(#b3261e,#ff8a80);--errbg:light-dark(#fdf1f0,#2a1513);--dot:light-dark(#c9ccc6,#2b2f2b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+.wrap{max-width:1400px;margin:0 auto}
+header{padding-top:clamp(18px,2.5vw,30px)}
+h1{font:700 clamp(28px,3.8vw,42px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:700 22px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}
+h3{font:700 17px/1.25 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}
+p{margin:6px 0;max-width:72ch}
+.lede{color:var(--mute);margin-top:8px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--cur);margin-left:8px;vertical-align:4px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:42px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+select,input[type=text]{min-height:42px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0 10px}
+.controls label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600}
+.controls .grow{flex:1 1 300px}
+.controls .grow input{width:100%;font-family:"JetBrains Mono",monospace}
+.err{color:var(--err);font-weight:600;font-size:14.5px;min-height:1.4em;margin:0}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:18px;align-items:start;padding-bottom:28px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.tools .add{min-height:38px;padding:0 11px;font-size:14.5px}
+.tools .sep{width:1px;height:28px;background:var(--rule);margin:0 4px}
+.tools small{font-size:13px;color:var(--mute);margin-right:2px}
+.ws{overflow:auto;border-radius:14px;background:var(--soft);border:1.5px solid var(--rule)}
+#board{display:block;width:100%;min-width:600px;height:auto;aspect-ratio:1000/620;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.opts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px}
+.opts label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--hi)}
+#msg{font-size:14.5px;margin:8px 0 0;min-height:1.5em}
+#msg.bad{color:var(--err);font-weight:600}
+/* board pieces */
+.wire{fill:none;stroke-width:3;stroke-linecap:round}
+.wire.hi{stroke:var(--hi);stroke-width:4.5}
+.wire.lo{stroke:var(--lo)}
+.wire.un{stroke:var(--lo);stroke-dasharray:3 6}
+.wire.sel{stroke-dasharray:12 6;stroke-width:6}
+.wh{fill:none;stroke:transparent;stroke-width:18;cursor:pointer}
+.temp{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:6 5;pointer-events:none}
+.gb{fill:var(--cell);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.gl{fill:none;stroke:var(--ink);stroke-width:2.5}
+.node{cursor:grab;touch-action:none}
+.nh{fill:transparent}
+.sw{fill:var(--cell);stroke:var(--ink);stroke-width:2.2}
+.on .sw,.lamp.on{fill:var(--hi)}
+.lamp{fill:var(--cell);stroke:var(--ink);stroke-width:2.2}
+text{font-family:Inter,sans-serif;fill:var(--ink)}
+text.lbl{font:700 19px "Space Grotesk",Inter,sans-serif}
+text.bit{font:700 19px "JetBrains Mono",monospace}
+.on text.lbl,.on text.bit,text.bit.on{fill:#0a0a0a}
+text.gname{font:600 12px Inter,sans-serif;fill:var(--mute)}
+text.bitl{font:700 13px "JetBrains Mono",monospace}
+text.bitl.hi{fill:var(--hi)}
+.wlb{fill:var(--ink)}
+text.wl{font:700 13px "Space Grotesk",Inter,sans-serif;fill:var(--bg)}
+.selbox{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:5 4}
+.pt{fill:var(--cell);stroke:var(--ink);stroke-width:2}
+.pt.c{fill:var(--ink)}
+.pt.free{stroke:var(--err);stroke-width:2.4}
+.pt.armed{fill:var(--hi);stroke:var(--ink);stroke-width:3}
+.ph{fill:transparent;cursor:crosshair;touch-action:none}
+.dot{fill:var(--dot)}
+/* panel */
+.panel{display:grid;gap:12px}
+.box{border:1.5px solid var(--rule);border-radius:14px;padding:12px 14px}
+.box.mint{background:var(--field);color:var(--fink);border-color:transparent}
+.togs{display:flex;flex-wrap:wrap;gap:8px}
+.tog{min-width:68px;min-height:46px;display:inline-flex;gap:10px;align-items:center;justify-content:center;font:700 18px "JetBrains Mono",monospace;background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.tog b{font-family:"Space Grotesk",Inter,sans-serif}
+.tog.on{background:var(--hi);color:#0a0a0a;border-color:var(--ink)}
+.none{color:var(--mute);font-size:14.5px;margin:0}
+.orow{display:flex;gap:10px;align-items:center;margin:6px 0}
+.lampi{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--fink);display:grid;place-items:center;font:700 16px "JetBrains Mono",monospace;background:var(--cell);color:var(--ink)}
+.lampi.on{background:var(--hi);color:#0a0a0a;border-color:var(--ink)}
+.orow code{font:600 14.5px/1.45 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.tw{overflow:auto;max-height:420px;border:1.5px solid var(--rule);border-radius:10px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font:600 15px "JetBrains Mono",monospace;text-align:center}
+th{position:sticky;top:0;background:var(--soft);font:600 13px Inter,sans-serif;padding:7px 8px;border-bottom:1.5px solid var(--rule);white-space:nowrap}
+th.o{color:var(--ink);font-weight:700}
+th.wk{color:var(--mute)}
+td{padding:5px 8px;border-bottom:1px solid var(--rule)}
+td.o{font-weight:700}
+td.wk{color:var(--mute)}
+th.div,td.div{border-left:1.5px solid var(--rule)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+tr.cur td{background:var(--cur)}
+td.one{color:var(--hi)}
+.ans{min-width:40px;min-height:32px;padding:0 8px;font:700 15px "JetBrains Mono",monospace;border-radius:6px}
+.ans.ok{background:var(--cur);border-color:var(--ink)}
+.ans.no{border-color:var(--err);color:var(--err);background:var(--errbg)}
+.trow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px}
+.trow label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.trow input{width:18px;height:18px;accent-color:var(--hi)}
+.score{font-weight:600;margin:8px 0 0}
+.mini{font:600 14px "JetBrains Mono",monospace;width:auto;margin-top:6px}
+.mini td,.mini th{padding:3px 10px}
+#rn{width:6em;font:700 16px "Space Grotesk",Inter,sans-serif;text-transform:none}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:6px 0 40px}
+.notes .box p{font-size:15px}
+.trap{border-color:var(--err);background:var(--errbg)}
+.trap b.t{color:var(--err);font:700 12.5px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;margin-right:6px}
+.swipe{display:none;font-size:13.5px;color:var(--mute);margin:6px 0 0}
+@media(max-width:700px){.tools .sep{display:none}.swipe{display:block}}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}.panel{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Logic gate circuit builder <span class="tag">Syllabus 3.2</span></h1>
+  <p class="lede">Build a circuit, then flip the input switches and watch the 1s and 0s travel to the outputs. Green wires carry 1, grey wires carry 0. The Boolean expression and truth table update as you build.</p>
+  <div class="controls">
+    <label>Load an example<select id="preset"></select></label>
+    <label class="grow">Or build from an expression (use ; for a second output)<input type="text" id="expr" spellcheck="false" autocomplete="off" placeholder="X = (A NAND B) XOR C"></label>
+    <button id="build" class="primary">Build circuit</button>
+  </div>
+  <p class="err" id="experr" aria-live="polite"></p>
+</div></header>
+
+<main class="band wrap">
+  <section aria-label="Circuit board">
+    <div class="tools">
+      <small>Add</small>
+      <button class="add" data-add="IN">+ Input</button>
+      <button class="add" data-add="AND">AND</button>
+      <button class="add" data-add="OR">OR</button>
+      <button class="add" data-add="NOT">NOT</button>
+      <button class="add" data-add="NAND">NAND</button>
+      <button class="add" data-add="NOR">NOR</button>
+      <button class="add" data-add="XOR">XOR</button>
+      <button class="add" data-add="OUT">+ Output</button>
+      <span class="sep"></span>
+      <button class="add" id="del" disabled>Delete</button>
+      <button class="add" id="undo" disabled>Undo</button>
+      <button class="add" id="tidy">Tidy</button>
+      <button class="add" id="clear">Clear</button>
+    </div>
+    <div class="ws"><svg id="board" viewBox="0 0 1000 620" role="img" aria-label="Logic circuit board"></svg></div>
+    <p class="swipe">Swipe the board sideways to see all of it. The Inputs buttons below also flip the switches.</p>
+    <p id="msg" aria-live="polite"></p>
+    <div class="opts">
+      <label><input type="checkbox" id="oBits" checked> Show 1 or 0 on each gate output</label>
+      <label><input type="checkbox" id="oNames" checked> Show gate names</label>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Inputs, outputs and truth table">
+    <div class="box mint">
+      <h3>Inputs</h3>
+      <div class="togs" id="inbtns"></div>
+      <h3 style="margin-top:12px">Outputs</h3>
+      <div id="outs"></div>
+    </div>
+    <div class="box" id="selcard"></div>
+    <div class="box">
+      <h3>Truth table</h3>
+      <div class="trow">
+        <label><input type="checkbox" id="oWork"> Working columns (P, Q, R…)</label>
+        <label><input type="checkbox" id="oPrac"> Practice: fill in the outputs</label>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </section>
+</main>
+
+<section class="band"><div class="wrap">
+  <h2>Using it for exam questions</h2>
+  <div class="notes">
+    <div class="box"><h3>Circuit → expression</h3><p>Work from the inputs towards the output, one gate at a time. Turn on <b>Working columns</b> to label each gate's output P, Q, R… and write each one as a small expression before you combine them.</p></div>
+    <div class="box"><h3>Expression → circuit</h3><p>Type the expression above and press <b>Build circuit</b>. The bracketed parts become the first gates. Then try drawing the same circuit yourself on paper and compare.</p></div>
+    <div class="box"><h3>Complete the truth table</h3><p>Rows go in binary order: 000, 001, 010… Tick <b>Practice</b> to hide the outputs, tap each cell to enter 0 or 1, then check your answers. Tap any row to set the switches to that row.</p></div>
+    <div class="box trap"><p><b class="t">Exam trap</b>The small circle on a gate's output means NOT. NAND and NOR are AND and OR with that circle. XOR has a second curved line on its input side. Draw the shapes exactly: a wrong symbol loses the mark.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const W = 1000, H = 620, MAXN = 40;
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem('pv-gates:' + k)); } catch (e){ return null; } },
+  set(k, v){ try { localStorage.setItem('pv-gates:' + k, JSON.stringify(v)); } catch (e){} }
+};
+
+/*LOGIC*/
+const G = {
+  AND: {n: 2, f: (a, b) => a & b, rule: 'Output is 1 only if both inputs are 1.'},
+  OR: {n: 2, f: (a, b) => a | b, rule: 'Output is 1 if at least one input is 1.'},
+  NOT: {n: 1, f: a => 1 - a, rule: 'Output is the opposite of the input.'},
+  NAND: {n: 2, f: (a, b) => 1 - (a & b), rule: 'AND followed by NOT: output is 0 only if both inputs are 1.'},
+  NOR: {n: 2, f: (a, b) => 1 - (a | b), rule: 'OR followed by NOT: output is 1 only if both inputs are 0.'},
+  XOR: {n: 2, f: (a, b) => a ^ b, rule: 'Output is 1 if the two inputs are different.'}
+};
+const dims = n => n.t === 'IN' || n.t === 'OUT' ? [76, 44] : [90, 60];
+const nIn = n => n.t === 'IN' ? 0 : n.t === 'OUT' ? 1 : G[n.t].n;
+function pinPos(n, pin){
+  const [w, h] = dims(n);
+  if (pin === 'o') return [n.x + w, n.y + h / 2];
+  if (n.t === 'OUT' || n.t === 'NOT') return [n.x, n.y + h / 2];
+  return [n.x, n.y + (pin === 0 ? 18 : 42)];
+}
+const byLabel = (a, b) => ((a.o ?? 1e9) - (b.o ?? 1e9)) || a.label.localeCompare(b.label, undefined, {numeric: true});
+function wireIndex(C){ const m = new Map(); for (const w of C.wires) m.set(w.to + ':' + w.pin, w); return m; }
+function evaluate(C, env){
+  const ix = wireIndex(C), nodes = new Map(C.nodes.map(n => [n.id, n])), memo = new Map();
+  const val = id => {
+    if (memo.has(id)) return memo.get(id);
+    const n = nodes.get(id); let r;
+    if (n.t === 'IN') r = env && env.has(id) ? env.get(id) : n.v;
+    else {
+      const ins = [];
+      for (let p = 0; p < nIn(n); p++){ const w = ix.get(id + ':' + p); ins.push(w ? val(w.from) : null); }
+      r = ins.some(x => x === null) ? null : n.t === 'OUT' ? ins[0] : G[n.t].f(...ins);
+    }
+    memo.set(id, r); return r;
+  };
+  for (const n of C.nodes) val(n.id);
+  return memo;
+}
+function exprOf(C, id){
+  const ix = wireIndex(C), nodes = new Map(C.nodes.map(n => [n.id, n]));
+  const go = (id, parent) => {
+    const n = nodes.get(id);
+    if (n.t === 'IN') return n.label;
+    if (n.t === 'OUT'){ const w = ix.get(id + ':0'); return w ? go(w.from, null) : '?'; }
+    const k = []; for (let p = 0; p < nIn(n); p++){ const w = ix.get(id + ':' + p); k.push(w ? go(w.from, n.t) : '?'); }
+    if (n.t === 'NOT') return `NOT ${k[0]}`;
+    const s = `${k[0]} ${n.t} ${k[1]}`;
+    return parent === null || (parent === n.t && ['AND', 'OR', 'XOR'].includes(n.t)) ? s : `(${s})`;
+  };
+  return go(id, null);
+}
+function reaches(C, a, b){
+  const seen = new Set(), st = [a];
+  while (st.length){ const x = st.pop(); if (x === b) return true; if (seen.has(x)) continue; seen.add(x); for (const w of C.wires) if (w.from === x) st.push(w.to); }
+  return false;
+}
+function levels(C){
+  const ix = new Map(), lv = new Map(), nodes = new Map(C.nodes.map(n => [n.id, n]));
+  for (const w of C.wires){ if (!ix.has(w.to)) ix.set(w.to, []); ix.get(w.to).push(w.from); }
+  const go = id => { if (lv.has(id)) return lv.get(id); const n = nodes.get(id); const L = n.t === 'IN' ? 0 : 1 + Math.max(0, ...(ix.get(id) || []).map(go)); lv.set(id, L); return L; };
+  C.nodes.forEach(n => go(n.id));
+  return lv;
+}
+function workGates(C){
+  const lv = levels(C), used = new Set(C.nodes.filter(n => n.t === 'IN' || n.t === 'OUT').map(n => n.label));
+  const pool = 'PQRSTUVWKLMNDEFGHJ'.split('').filter(c => !used.has(c));
+  return C.nodes.filter(n => G[n.t]).sort((a, b) => lv.get(a.id) - lv.get(b.id) || a.y - b.y || a.x - b.x).map((n, i) => ({n, label: pool[i] || 'G' + (i + 1)}));
+}
+function parseLine(line){
+  let s = line.trim(), name = null;
+  const eq = s.match(/^([A-Za-z]\w*)\s*=\s*(.*)$/);
+  if (eq){ name = eq[1]; s = eq[2]; }
+  const toks = s.match(/\(|\)|[A-Za-z]\w*|\S/g) || [];
+  let p = 0;
+  const OPS = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR'];
+  const up = t => t === undefined ? undefined : t.toUpperCase();
+  const fail = m => { throw new Error(m); };
+  function prim(){
+    const t = toks[p++];
+    if (t === undefined) fail('The expression ends too early.');
+    if (up(t) === 'NOT') return {op: 'NOT', a: prim()};
+    if (t === '('){ const e = orx(); if (toks[p++] !== ')') fail('A bracket is not closed.'); return e; }
+    if (up(t) === 'XNOR') fail('XNOR is not one of the 9618 gates. Write NOT (A XOR B) instead.');
+    if (OPS.includes(up(t))) fail(`${up(t)} needs something on its left.`);
+    if (/^[A-Za-z]\w*$/.test(t)){ if (t.length > 3) fail(`Use short input names like A, B, C (not "${t}").`); return {v: t}; }
+    fail(`"${t}" is not understood. Use AND, OR, NOT, NAND, NOR, XOR and brackets.`);
+  }
+  function andx(){ let l = prim(); while (up(toks[p]) === 'AND' || up(toks[p]) === 'NAND'){ const op = up(toks[p++]); l = {op, a: l, b: prim()}; } return l; }
+  function xorx(){ let l = andx(); while (up(toks[p]) === 'XOR'){ p++; l = {op: 'XOR', a: l, b: andx()}; } return l; }
+  function orx(){ let l = xorx(); while (up(toks[p]) === 'OR' || up(toks[p]) === 'NOR'){ const op = up(toks[p++]); l = {op, a: l, b: xorx()}; } return l; }
+  if (!toks.length) fail('Type an expression after the = sign.');
+  const tree = orx();
+  if (p < toks.length) fail(up(toks[p]) === 'XNOR' ? 'XNOR is not one of the 9618 gates. Write NOT (A XOR B) instead.' : `"${toks[p]}" was not expected there. Check the brackets and operators.`);
+  return {name, tree};
+}
+function buildCircuit(text){
+  const lines = text.split(/[;\n]+/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) throw new Error('Type an expression first, like  X = A AND NOT B');
+  if (lines.length > 4) throw new Error('Build up to 4 outputs at a time.');
+  const parsed = lines.map(parseLine);
+  const nodes = [], wires = [], inMap = new Map(), gMap = new Map();
+  let id = 1;
+  const key = e => e.v ? 'v:' + e.v : e.op === 'NOT' ? `NOT(${key(e.a)})` : `${e.op}(${[key(e.a), key(e.b)].sort().join(',')})`;
+  function mk(e){
+    if (e.v){ if (!inMap.has(e.v)){ const n = {id: id++, t: 'IN', label: e.v, v: 0, x: 0, y: 0, o: inMap.size}; nodes.push(n); inMap.set(e.v, n); } return inMap.get(e.v).id; }
+    const k = key(e);
+    if (gMap.has(k)) return gMap.get(k).id;
+    const kids = e.op === 'NOT' ? [mk(e.a)] : [mk(e.a), mk(e.b)];
+    const n = {id: id++, t: e.op, x: 0, y: 0};
+    nodes.push(n); gMap.set(k, n);
+    kids.forEach((c, i) => wires.push({id: id++, from: c, to: n.id, pin: i}));
+    return n.id;
+  }
+  const spare = 'XYZQFR'.split(''), outs = [];
+  parsed.forEach(pl => { outs.push({name: pl.name, src: mk(pl.tree)}); });
+  for (const o of outs){
+    if (!o.name) o.name = spare.find(c => !inMap.has(c) && !outs.some(x => x.name === c));
+    if (inMap.has(o.name)) throw new Error(`${o.name} is used as an input, so it cannot also be the output name.`);
+    if (o.name.length > 3) throw new Error(`Use a short output name like X (not "${o.name}").`);
+  }
+  if (new Set(outs.map(o => o.name)).size !== outs.length) throw new Error('Each output needs a different name.');
+  if (gMap.size > 24) throw new Error('That needs more than 24 gates. Try a shorter expression.');
+  if (inMap.size > 6) throw new Error('Use at most 6 inputs.');
+  for (const [oi, o] of outs.entries()){ const n = {id: id++, t: 'OUT', label: o.name, x: 0, y: 0, o: oi}; nodes.push(n); wires.push({id: id++, from: o.src, to: n.id, pin: 0}); }
+  const C = {nodes, wires, next: id};
+  layout(C);
+  return C;
+}
+function layout(C){
+  const lv = levels(C);
+  const maxG = Math.max(0, ...C.nodes.filter(n => n.t !== 'OUT').map(n => lv.get(n.id)));
+  C.nodes.filter(n => n.t === 'OUT').forEach(n => lv.set(n.id, maxG + 1));
+  const L = maxG + 1, step = Math.min(220, (W - 70 - 76) / L);
+  const X = l => Math.round((30 + l * step) / 10) * 10;
+  const center = n => n.y + dims(n)[1] / 2;
+  const srcs = id => C.wires.filter(w => w.to === id).map(w => C.nodes.find(n => n.id === w.from));
+  const ins = C.nodes.filter(n => n.t === 'IN').sort(byLabel);
+  const gap = Math.min(130, (H - 80) / Math.max(1, ins.length));
+  const top = (H - gap * (ins.length - 1)) / 2 - 22;
+  ins.forEach((n, i) => { n.x = X(0); n.y = Math.round((top + i * gap) / 10) * 10; });
+  for (let l = 1; l <= L; l++){
+    const col = C.nodes.filter(n => n.t !== 'IN' && lv.get(n.id) === l);
+    col.forEach(n => { const s = srcs(n.id).filter(m => m.t === 'IN' || lv.get(m.id) < l); n.b = s.length ? s.reduce((a, m) => a + center(m), 0) / s.length : H / 2; n.x = X(l); });
+    col.sort((a, b) => a.b - b.b);
+    let prev = 10;
+    col.forEach(n => { const h = dims(n)[1]; n.y = Math.max(n.b - h / 2, prev); prev = n.y + h + 34; });
+    const bottom = col.length ? col[col.length - 1].y + dims(col[col.length - 1])[1] : 0;
+    const shift = Math.max(0, bottom - (H - 24));
+    col.forEach(n => { n.y = Math.max(10, Math.round((n.y - shift) / 10) * 10); delete n.b; });
+  }
+  if (C.nodes.length){
+    const x0 = Math.min(...C.nodes.map(n => n.x)), x1 = Math.max(...C.nodes.map(n => n.x + dims(n)[0]));
+    const y0 = Math.min(...C.nodes.map(n => n.y)), y1 = Math.max(...C.nodes.map(n => n.y + dims(n)[1]));
+    const dx = Math.round(((W - (x1 - x0)) / 2 - x0) / 10) * 10, dy = Math.round(((H - 14 - (y1 - y0)) / 2 - y0) / 10) * 10;
+    C.nodes.forEach(n => { n.x += dx; n.y = Math.max(0, n.y + dy); });
+  }
+  return C;
+}
+/*END LOGIC*/
+
+const PRESETS = [
+  ['exam', 'Exam circuit: X = (A NAND B) XOR C', 'X = (A NAND B) XOR C'],
+  ['fan', 'Greenhouse fan: F = (T AND NOT V) OR H', 'F = (T AND NOT V) OR H'],
+  ['half', 'Half adder: S = A XOR B, C = A AND B', 'S = A XOR B; C = A AND B'],
+  ['major', 'Majority vote: 1 when two or more inputs are 1', 'X = (A AND B) OR (A AND C) OR (B AND C)'],
+  ['nandxor', 'XOR made only from NAND gates', 'X = (A NAND (A NAND B)) NAND (B NAND (A NAND B))'],
+  ['demorgan', 'De Morgan: NOT (A AND B) equals NOT A OR NOT B', 'X = NOT (A AND B); Y = NOT A OR NOT B'],
+  ['alarm', 'Alarm: door open while armed, or panic button', 'Q = (D AND S) OR P'],
+  ['blank', 'Empty board', '']
+];
+$('preset').innerHTML = '<option value="">Choose…</option>' + PRESETS.map(p => `<option value="${p[0]}">${esc(p[1])}</option>`).join('');
+
+let C = {nodes: [], wires: [], next: 1};
+let sel = null, armed = null, drag = null, pend = null;
+let undoS = [], answers = {}, checked = false;
+const opts = Object.assign({bits: true, names: true, work: false, prac: false}, store.get('opts') || {});
+const byId = id => C.nodes.find(n => n.id === id);
+const svg = $('board');
+
+function msg(t, bad){ $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; }
+function snapshot(){ undoS.push(JSON.stringify(C)); if (undoS.length > 60) undoS.shift(); }
+function commit(struct = true){ if (struct){ answers = {}; checked = false; } store.set('circuit', C); render(); }
+function load(key){
+  const p = PRESETS.find(x => x[0] === key); if (!p) return;
+  snapshot();
+  C = p[2] ? buildCircuit(p[2]) : {nodes: [], wires: [], next: 1};
+  $('expr').value = p[2]; $('experr').textContent = '';
+  sel = armed = null; commit();
+  msg(p[2] ? 'Tap a switch on the left (or a button in the Inputs box) to flip it between 0 and 1.' : 'Add an input, some gates and an output, then join them: drag from a dot on the right of one piece to a dot on the left of another.');
+}
+
+/* ---------- drawing ---------- */
+const BODY = {
+  AND: '<path class="gb" d="M14 8H44A22 22 0 0 1 44 52H14Z"/>',
+  OR: '<path class="gb" d="M10 8Q48 8 70 30Q48 52 10 52Q24 30 10 8Z"/>',
+  XOR: '<path class="gb" d="M16 8Q52 8 74 30Q52 52 16 52Q30 30 16 8Z"/><path class="gl" d="M9 52Q23 30 9 8"/>',
+  NOT: '<path class="gb" d="M16 10L62 30L16 50Z"/><circle class="gb" cx="67" cy="30" r="5"/>'
+};
+BODY.NAND = BODY.AND + '<circle class="gb" cx="71" cy="30" r="5"/>';
+BODY.NOR = BODY.OR + '<circle class="gb" cx="75" cy="30" r="5"/>';
+const OUTX = {AND: 66, NAND: 76, OR: 70, NOR: 80, XOR: 74, NOT: 72};
+const INX = {AND: 14, NAND: 14, OR: 15, NOR: 15, XOR: 13, NOT: 16};
+const vc = v => v === 1 ? 'hi' : v === 0 ? 'lo' : 'un';
+const wd = ([x1, y1], [x2, y2]) => { const dx = Math.max(28, Math.abs(x2 - x1) / 2); return `M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`; };
+
+function render(){
+  const vals = evaluate(C), ix = wireIndex(C);
+  const work = opts.work ? new Map(workGates(C).map(g => [g.n.id, g.label])) : new Map();
+  let s = `<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="dot" cx="10" cy="10" r="1.3"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#dots)"/>`;
+  for (const w of C.wires){
+    const a = byId(w.from), b = byId(w.to); if (!a || !b) continue;
+    const d = wd(pinPos(a, 'o'), pinPos(b, w.pin));
+    s += `<path class="wire ${vc(vals.get(w.from))}${sel && sel.k === 'wire' && sel.id === w.id ? ' sel' : ''}" d="${d}"/><path class="wh" data-w="${w.id}" d="${d}"/>`;
+  }
+  for (const n of C.nodes){
+    const v = vals.get(n.id), [w, h] = dims(n), isSel = sel && sel.k === 'node' && sel.id === n.id;
+    let g = `<rect class="nh" width="${w}" height="${h}"/>`;
+    if (n.t === 'IN'){
+      g += `<rect class="sw" width="60" height="44" rx="8"/><text class="lbl" x="11" y="29">${esc(n.label)}</text><text class="bit" x="47" y="29" text-anchor="middle">${n.v}</text><path class="wire ${vc(v)}" d="M60 22H76"/>`;
+    } else if (n.t === 'OUT'){
+      g += `<path class="wire ${vc(v)}" d="M0 22H16"/><circle class="lamp${v === 1 ? ' on' : ''}" cx="34" cy="22" r="18"/><text class="bit${v === 1 ? ' on' : ''}" x="34" y="29" text-anchor="middle">${v === null ? '?' : v}</text><text class="lbl" x="58" y="29">${esc(n.label)}</text>`;
+    } else {
+      for (let p = 0; p < nIn(n); p++){
+        const y = pinPos(n, p)[1] - n.y, iw = ix.get(n.id + ':' + p);
+        g += `<path class="wire ${vc(iw ? vals.get(iw.from) : null)}" d="M0 ${y}H${INX[n.t]}"/>`;
+      }
+      g += BODY[n.t] + `<path class="wire ${vc(v)}" d="M${OUTX[n.t]} 30H90"/>`;
+      if (opts.names) g += `<text class="gname" x="40" y="73" text-anchor="middle">${n.t}</text>`;
+      if (opts.bits && v !== null) g += `<text class="bitl ${vc(v)}" x="84" y="22" text-anchor="middle">${v}</text>`;
+      if (work.has(n.id)) g += `<circle class="wlb" cx="84" cy="46" r="10"/><text class="wl" x="84" y="51" text-anchor="middle">${work.get(n.id)}</text>`;
+    }
+    if (isSel) g += `<rect class="selbox" x="-7" y="-7" width="${w + 14}" height="${h + 14 + (G[n.t] && opts.names ? 12 : 0)}" rx="9"/>`;
+    s += `<g class="node${n.t === 'IN' && n.v ? ' on' : ''}" data-id="${n.id}" transform="translate(${n.x} ${n.y})">${g}</g>`;
+  }
+  for (const n of C.nodes){
+    const ports = [];
+    if (n.t !== 'OUT') ports.push('o');
+    for (let p = 0; p < nIn(n); p++) ports.push(p);
+    for (const p of ports){
+      const [x, y] = pinPos(n, p), on = p !== 'o' && ix.has(n.id + ':' + p);
+      const isArmed = armed && armed.id === n.id && armed.pin === p;
+      const cls = isArmed ? 'armed' : p === 'o' ? (C.wires.some(w => w.from === n.id) ? 'c' : '') : on ? 'c' : 'free';
+      s += `<circle class="pt ${cls}" cx="${x}" cy="${y}" r="${isArmed ? 8 : 5.5}"/><circle class="ph" data-node="${n.id}" data-pin="${p}" cx="${x}" cy="${y}" r="15"/>`;
+    }
+  }
+  s += '<path class="temp" id="temp" d=""/>';
+  svg.innerHTML = s;
+  $('del').disabled = !sel; $('undo').disabled = !undoS.length;
+  panel(vals);
+}
+
+/* ---------- panel ---------- */
+function panel(vals){
+  const ins = C.nodes.filter(n => n.t === 'IN').sort(byLabel), outs = C.nodes.filter(n => n.t === 'OUT').sort(byLabel);
+  $('inbtns').innerHTML = ins.length ? ins.map(n => `<button class="tog${n.v ? ' on' : ''}" data-tog="${n.id}" aria-pressed="${n.v ? 'true' : 'false'}"><b>${esc(n.label)}</b>${n.v}</button>`).join('') : '<p class="none">No inputs yet: press + Input.</p>';
+  $('outs').innerHTML = outs.length ? outs.map(n => { const v = vals.get(n.id); return `<div class="orow"><span class="lampi${v === 1 ? ' on' : ''}">${v === null ? '?' : v}</span><code>${esc(n.label)} = ${esc(exprOf(C, n.id))}</code></div>`; }).join('') : '<p class="none">No outputs yet: press + Output.</p>';
+  if (document.activeElement && document.activeElement.id !== 'rn') selCard(vals);
+  table(vals);
+}
+function selCard(vals){
+  const n = sel && sel.k === 'node' ? byId(sel.id) : null;
+  if (sel && sel.k === 'wire'){ $('selcard').innerHTML = '<h3>Wire selected</h3><p class="none">Press Delete (or the Delete key) to remove it.</p>'; return; }
+  if (!n){
+    $('selcard').innerHTML = '<h3>How to build</h3><p class="none" style="color:inherit">Add pieces with the buttons above the board and drag them into place. To wire, drag from a dot on the <b>right</b> of one piece to a dot on the <b>left</b> of another, or tap one dot and then the other. Red dots are inputs still waiting for a wire. Tap a piece or wire to select it.</p>';
+    return;
+  }
+  if (n.t === 'IN' || n.t === 'OUT'){
+    $('selcard').innerHTML = `<h3>${n.t === 'IN' ? 'Input switch' : 'Output lamp'} ${esc(n.label)}</h3><p class="none" style="color:inherit">${n.t === 'IN' ? 'Tap it to flip between 0 and 1.' : 'Lights up when the wire coming in carries 1.'}</p><div class="controls" style="margin:8px 0 0"><label>Name<input type="text" id="rn" value="${esc(n.label)}" maxlength="3" autocomplete="off" spellcheck="false"></label></div><p class="err" id="rnerr"></p>`;
+    return;
+  }
+  const ix = wireIndex(C), g = G[n.t];
+  const cur = []; for (let p = 0; p < g.n; p++){ const w = ix.get(n.id + ':' + p); cur.push(w ? vals.get(w.from) : null); }
+  const rows = g.n === 1 ? [[0], [1]] : [[0, 0], [0, 1], [1, 0], [1, 1]];
+  $('selcard').innerHTML = `<h3>${n.t} gate</h3><p class="none" style="color:inherit">${g.rule}</p><table class="mini"><thead><tr>${g.n === 1 ? '<th>In</th>' : '<th>In 1</th><th>In 2</th>'}<th class="o div">Out</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.every((x, i) => x === cur[i]) ? 'cur' : ''}">${r.map(x => `<td>${x}</td>`).join('')}<td class="o div">${g.f(...r)}</td></tr>`).join('')}</tbody></table><p class="none" style="margin-top:6px">${cur.includes(null) ? 'Connect every input to see which row it is on.' : 'The highlighted row is what this gate is doing now.'}</p>`;
+}
+function table(vals){
+  const ins = C.nodes.filter(n => n.t === 'IN').sort(byLabel), outs = C.nodes.filter(n => n.t === 'OUT').sort(byLabel);
+  if (!ins.length || !outs.length){ $('tbl').innerHTML = '<p class="none" style="margin-top:8px">Add at least one input and one output to see the truth table.</p>'; return; }
+  if (ins.length > 6){ $('tbl').innerHTML = '<p class="none" style="margin-top:8px">Truth tables are shown for up to 6 inputs (64 rows).</p>'; return; }
+  const work = opts.work ? workGates(C) : [];
+  const k = ins.length, cur = ins.reduce((r, n) => r * 2 + n.v, 0);
+  let right = 0, total = 0;
+  let h = `<div class="tw"><table><thead><tr>${ins.map(n => `<th>${esc(n.label)}</th>`).join('')}${work.map((g, i) => `<th class="wk${i ? '' : ' div'}" title="${esc(exprOf(C, g.n.id))}">${g.label}</th>`).join('')}${outs.map((n, i) => `<th class="o${i ? '' : ' div'}">${esc(n.label)}</th>`).join('')}</tr></thead><tbody>`;
+  for (let r = 0; r < 1 << k; r++){
+    const env = new Map(ins.map((n, i) => [n.id, (r >> (k - 1 - i)) & 1]));
+    const v = evaluate(C, env);
+    const cell = x => x === null ? '?' : x;
+    h += `<tr data-row="${r}" class="${r === cur ? 'cur' : ''}">${ins.map(n => `<td>${env.get(n.id)}</td>`).join('')}${work.map((g, i) => `<td class="wk${i ? '' : ' div'}">${cell(v.get(g.n.id))}</td>`).join('')}`;
+    h += outs.map((n, i) => {
+      const truth = v.get(n.id), kk = r + ':' + n.id;
+      if (!opts.prac) return `<td class="o${i ? '' : ' div'}${truth === 1 ? ' one' : ''}">${cell(truth)}</td>`;
+      const a = answers[kk];
+      total++; if (a !== undefined && a === truth) right++;
+      const mark = checked ? (a === truth ? ' ok' : ' no') : '';
+      return `<td class="o${i ? '' : ' div'}"><button class="ans${mark}" data-ans="${kk}" aria-label="Answer for row ${r + 1}, ${esc(n.label)}">${a === undefined ? '&nbsp;' : a}</button></td>`;
+    }).join('') + '</tr>';
+  }
+  h += '</tbody></table></div>';
+  if (opts.prac) h += `<div class="controls" style="margin:10px 0 0"><button id="chk" class="primary">Check my answers</button><button id="clr">Clear answers</button></div>${checked ? `<p class="score">${right} of ${total} correct${right === total ? '. Every row is right.' : '. Red cells are wrong; tap them to change.'}</p>` : ''}`;
+  else h += '<p class="none" style="margin-top:8px">Tap a row to set the switches to that row.</p>';
+  $('tbl').innerHTML = h;
+}
+
+/* ---------- editing ---------- */
+function nextLabel(pool){ const used = new Set(C.nodes.filter(n => n.t === 'IN' || n.t === 'OUT').map(n => n.label)); return pool.split('').find(c => !used.has(c)) || '?'; }
+function place(n){
+  const [w, h] = dims(n), x0 = n.t === 'IN' ? 30 : n.t === 'OUT' ? W - 110 : W / 2 - 45;
+  const free = (x, y) => C.nodes.every(m => { const [mw, mh] = dims(m); return x + w + 10 < m.x || m.x + mw + 10 < x || y + h + 14 < m.y || m.y + mh + 14 < y; });
+  for (const dx of [0, -120, 120, -240, 240]) for (let y = 20; y + h < H - 20; y += 20){ if (free(x0 + dx, y)){ n.x = x0 + dx; n.y = y; return; } }
+  n.x = x0; n.y = 20;
+}
+function addNode(t){
+  if (C.nodes.length >= MAXN) return msg(`The board holds up to ${MAXN} pieces.`, true);
+  if (t === 'IN' && C.nodes.filter(n => n.t === 'IN').length >= 6) return msg('Use at most 6 inputs, so the truth table stays readable.', true);
+  snapshot();
+  const n = {id: C.next++, t, x: 0, y: 0};
+  if (t === 'IN'){ n.label = nextLabel('ABCDEGHJKLMN'); n.v = 0; }
+  if (t === 'OUT') n.label = nextLabel('XYZQFRSTUVW');
+  place(n); C.nodes.push(n); sel = {k: 'node', id: n.id}; armed = null;
+  commit();
+  msg(t === 'IN' ? `Input ${n.label} added. Drag from its right-hand dot to a gate.` : t === 'OUT' ? `Output ${n.label} added. Wire a gate's right-hand dot to its left-hand dot.` : `${t} gate added. Its red dots on the left still need wires.`);
+}
+function tryConnect(a, b){
+  let out, inp;
+  if (a.pin === 'o' && b.pin !== 'o'){ out = a; inp = b; }
+  else if (b.pin === 'o' && a.pin !== 'o'){ out = b; inp = a; }
+  else return msg(a.pin === 'o' ? 'Those are both outputs. A wire goes from a dot on the right of one piece to a dot on the left of another.' : 'Those are both inputs. A wire goes from a dot on the right of one piece to a dot on the left of another.', true);
+  if (out.id === inp.id) return msg('A gate cannot feed its own input.', true);
+  if (reaches(C, inp.id, out.id)) return msg('That wire would make a loop, feeding a gate\'s output back into itself. The circuits in this course never loop back.', true);
+  snapshot();
+  const replaced = C.wires.some(w => w.to === inp.id && w.pin === inp.pin);
+  C.wires = C.wires.filter(w => !(w.to === inp.id && w.pin === inp.pin));
+  C.wires.push({id: C.next++, from: out.id, to: inp.id, pin: inp.pin});
+  commit();
+  msg(replaced ? 'Wire replaced: each gate input takes one wire.' : 'Connected.');
+}
+function del(){
+  if (!sel) return;
+  snapshot();
+  if (sel.k === 'wire') C.wires = C.wires.filter(w => w.id !== sel.id);
+  else { C.nodes = C.nodes.filter(n => n.id !== sel.id); C.wires = C.wires.filter(w => w.from !== sel.id && w.to !== sel.id); }
+  sel = null; armed = null; commit(); msg('Deleted. Undo brings it back.');
+}
+function undo(){
+  if (!undoS.length) return;
+  C = JSON.parse(undoS.pop()); sel = armed = null; commit(); msg('Undone.');
+}
+function toggle(id){ const n = byId(id); if (!n || n.t !== 'IN') return; n.v = 1 - n.v; commit(false); }
+
+/* ---------- pointer ---------- */
+function pt(e){ const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+const portOf = el => el ? {id: +el.dataset.node, pin: el.dataset.pin === 'o' ? 'o' : +el.dataset.pin} : null;
+const same = (a, b) => a && b && a.id === b.id && a.pin === b.pin;
+svg.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  const P = pt(e), ph = e.target.closest('.ph');
+  if (ph){
+    e.preventDefault();
+    const port = portOf(ph);
+    if (armed && !same(armed, port)){ const a = armed; armed = null; tryConnect(a, port); render(); return; }
+    pend = {port, x0: P.x, y0: P.y, moved: false};
+    svg.setPointerCapture(e.pointerId);
+    return;
+  }
+  const g = e.target.closest('.node');
+  if (g){
+    e.preventDefault();
+    const n = byId(+g.dataset.id);
+    drag = {n, dx: P.x - n.x, dy: P.y - n.y, x0: P.x, y0: P.y, moved: false};
+    svg.setPointerCapture(e.pointerId);
+    return;
+  }
+  const wh = e.target.closest('.wh');
+  if (wh){ sel = {k: 'wire', id: +wh.dataset.w}; armed = null; render(); return; }
+  if (sel || armed){ sel = null; armed = null; render(); }
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag && !pend) return;
+  const P = pt(e);
+  if (drag){
+    if (!drag.moved && Math.hypot(P.x - drag.x0, P.y - drag.y0) < 5) return;
+    if (!drag.moved){ snapshot(); drag.moved = true; }
+    const [w, h] = dims(drag.n);
+    drag.n.x = Math.min(W - w, Math.max(0, Math.round((P.x - drag.dx) / 10) * 10));
+    drag.n.y = Math.min(H - h - 14, Math.max(0, Math.round((P.y - drag.dy) / 10) * 10));
+    render();
+  } else {
+    if (Math.hypot(P.x - pend.x0, P.y - pend.y0) > 6) pend.moved = true;
+    const a = pinPos(byId(pend.port.id), pend.port.pin), b = [P.x, P.y];
+    $('temp').setAttribute('d', pend.port.pin === 'o' ? wd(a, b) : wd(b, a));
+  }
+});
+svg.addEventListener('pointerup', e => {
+  if (drag){
+    const n = drag.n, moved = drag.moved; drag = null;
+    if (moved){ commit(false); return; }
+    sel = {k: 'node', id: n.id}; armed = null;
+    if (n.t === 'IN'){ n.v = 1 - n.v; commit(false); } else render();
+    return;
+  }
+  if (pend){
+    const p = pend; pend = null;
+    const el = document.elementFromPoint(e.clientX, e.clientY), target = portOf(el && el.closest && el.closest('.ph'));
+    if (target && !same(target, p.port)){ armed = null; tryConnect(p.port, target); render(); return; }
+    if (!p.moved){ armed = same(armed, p.port) ? null : p.port; if (armed) msg(`Now tap a dot on the ${armed.pin === 'o' ? 'left' : 'right'} of another piece to join the wire. Tap empty space to cancel.`); }
+    render();
+  }
+});
+svg.addEventListener('pointercancel', () => { drag = pend = null; render(); });
+
+/* ---------- controls ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, tr[data-row]');
+  if (!t) return;
+  if (t.dataset.add) return addNode(t.dataset.add);
+  if (t.dataset.tog) return toggle(+t.dataset.tog);
+  if (t.dataset.ans){ const v = answers[t.dataset.ans]; answers[t.dataset.ans] = v === undefined ? 0 : v === 0 ? 1 : undefined; if (answers[t.dataset.ans] === undefined) delete answers[t.dataset.ans]; render(); return; }
+  if (t.id === 'chk'){ checked = true; render(); return; }
+  if (t.id === 'clr'){ answers = {}; checked = false; render(); return; }
+  if (t.dataset.row !== undefined && !opts.prac){
+    const ins = C.nodes.filter(n => n.t === 'IN').sort(byLabel), r = +t.dataset.row;
+    ins.forEach((n, i) => { n.v = (r >> (ins.length - 1 - i)) & 1; });
+    commit(false);
+  }
+});
+$('del').onclick = del;
+$('undo').onclick = undo;
+$('tidy').onclick = () => { if (!C.nodes.length) return; snapshot(); layout(C); commit(false); msg('Laid out from inputs on the left to outputs on the right.'); };
+$('clear').onclick = () => { if (!C.nodes.length) return; snapshot(); C = {nodes: [], wires: [], next: 1}; sel = armed = null; commit(); msg('Board cleared. Undo brings it back.'); };
+$('preset').onchange = e => { if (e.target.value) load(e.target.value); e.target.value = ''; };
+function buildFromBox(){
+  try {
+    const nc = buildCircuit($('expr').value);
+    snapshot(); C = nc; sel = armed = null; $('experr').textContent = ''; commit();
+    msg('Built. Flip the switches to test it, or turn on Working columns to see each gate in the truth table.');
+  } catch (err){ $('experr').textContent = err.message; }
+}
+$('build').onclick = buildFromBox;
+$('expr').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); buildFromBox(); } });
+document.addEventListener('input', e => {
+  if (e.target.id !== 'rn') return;
+  const n = sel && byId(sel.id); if (!n) return;
+  const v = e.target.value.trim();
+  const clash = C.nodes.some(m => m !== n && (m.t === 'IN' || m.t === 'OUT') && m.label === v);
+  $('rnerr').textContent = !/^[A-Za-z][A-Za-z0-9]{0,2}$/.test(v) ? 'Start with a letter; up to 3 characters.' : clash ? `${v} is already used.` : '';
+  if (!$('rnerr').textContent){ n.label = v; store.set('circuit', C); render(); }
+});
+for (const [id, k] of [['oBits', 'bits'], ['oNames', 'names'], ['oWork', 'work'], ['oPrac', 'prac']]){
+  $(id).checked = !!opts[k];
+  $(id).addEventListener('change', e => { opts[k] = e.target.checked; if (k === 'prac'){ answers = {}; checked = false; } store.set('opts', opts); render(); });
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea')) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel){ e.preventDefault(); del(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+  else if (e.key === 'Escape'){ sel = armed = null; render(); }
+});
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+  if (d.preset && PRESETS.some(p => p[0] === d.preset)) load(d.preset);
+});
+
+/* ---------- start ---------- */
+const saved = store.get('circuit');
+const valid = saved && Array.isArray(saved.nodes) && Array.isArray(saved.wires) && saved.nodes.every(n => n && (n.t === 'IN' || n.t === 'OUT' || G[n.t]) && Number.isFinite(n.x) && Number.isFinite(n.y));
+if (valid && saved.nodes.length){ C = saved; C.next = Math.max(C.next || 1, ...C.nodes.map(n => n.id + 1), ...C.wires.map(w => w.id + 1)); $('expr').value = ''; render(); msg('Your last circuit is back. Load an example or build from an expression to start again.'); }
+else { load('exam'); undoS = []; render(); }
+}
+</script>
+</body>
+</html>

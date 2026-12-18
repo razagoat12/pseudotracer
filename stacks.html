@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stack and Queue Pointers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday learning tool: calm, exact, the pointers are the story
+   IDEA a whiteboard trace from a CS lesson: a fixed array, pointer arrows, the code line being run
+   PICTURE two mint fields: a vertical stack with a sliding top arrow, a row queue with front above and rear below
+   COLOUR white ground, black ink, mint #b8f5d0 fields; night is black with mint as ink
+   TYPE Space Grotesk 700 for titles and values, Inter for text, JetBrains Mono for code and pointer labels
+   LAYOUT laptop: title row, then stack | queue columns, each figure, controls, code; phone: stack first, then queue */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#d9d9d9,#2c2c2c);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--err:light-dark(#b3261e,#ff8a80);--ghost:light-dark(#8a8a8a,#6c6c6c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1400px;margin:0 auto}
+header{padding-top:clamp(20px,3vw,40px);padding-bottom:20px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.opts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.sp{display:flex;gap:8px;align-items:center;font-size:15px}
+select,button,input{font:inherit;color:inherit}
+select{font-size:16px;height:40px;padding:0 10px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg)}
+button{height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button.primary:hover{background:color-mix(in srgb,var(--ink) 82%,var(--bg))}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--fink);outline-offset:2px}
+input[type=number]{width:6.5em;height:44px;font-size:16px;padding:0 10px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg)}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;padding-bottom:28px}
+.panel{display:flex;flex-direction:column;gap:14px}
+.ph{border-top:3px solid var(--ink);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h2{font:700 24px/1.1 "Space Grotesk",Inter,sans-serif;margin:0;letter-spacing:-.01em}
+.ph span{color:var(--mute);font-size:15px}
+.field{background:var(--field);color:var(--fink);border-radius:14px;padding:18px clamp(12px,2vw,22px)}
+.stats{font:600 15px "JetBrains Mono",monospace;display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0}
+.note{font-size:14px;margin:6px 0 0;opacity:.85}
+.cell{display:grid;place-items:center;height:48px;border:2px solid var(--fink);border-radius:8px;background:var(--cell);color:var(--ink);font:700 20px "Space Grotesk",Inter,sans-serif;transition:background .2s,border-color .2s,opacity .2s}
+.cell.empty{background:transparent;border-style:dashed;border-color:color-mix(in srgb,var(--fink) 35%,transparent)}
+.cell.stale{background:transparent;border-style:dashed;border-color:color-mix(in srgb,var(--fink) 45%,transparent);color:var(--ghost);font-weight:500}
+.cell.waste{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--fink) 18%,transparent) 6px 8px);border-style:dashed;border-color:color-mix(in srgb,var(--fink) 45%,transparent);color:var(--ghost);font-weight:500}
+.cell.hi{box-shadow:0 0 0 4px var(--fink)}
+.idx{font:13px "JetBrains Mono",monospace;opacity:.8;text-align:center}
+.ptr{display:flex;align-items:center;gap:6px;font:600 15px "JetBrains Mono",monospace;white-space:nowrap;transition:transform .35s ease,left .35s ease}
+.ptr svg{width:16px;height:16px;fill:currentColor;flex:none}
+.sfig{display:grid;grid-template-columns:2.2em minmax(0,11em) minmax(0,1fr);column-gap:10px;position:relative}
+.srows{grid-column:1/3;grid-row:1;display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:10px;row-gap:6px}
+.srows .idx{align-self:center;text-align:right}
+.sbase{grid-column:1/3;grid-row:2;font-size:13px;text-align:center;opacity:.8;border-top:2px solid var(--fink);margin-top:6px;padding-top:4px}
+.sptrs{grid-column:3;grid-row:1/3;position:relative}
+.sptrs .ptr{position:absolute;left:0;top:0}
+.qfig{position:relative;padding:42px 0 0}
+.qrow{display:grid;column-gap:5px}
+.qrow .slot{display:flex;flex-direction:column;gap:3px}
+.qp{position:absolute;transform:translateX(-50%);flex-direction:column;gap:0;font-size:13.5px}
+.qp.f{top:0}
+.qlane{position:relative;height:56px}
+.qlane .qp{top:4px}
+.wrap{position:relative;height:30px;margin-top:2px;font-size:13px}
+.wrap .arc{position:absolute;top:0;height:16px;border:2px solid var(--fink);border-top:0;border-radius:0 0 12px 12px}
+.wrap span{position:absolute;top:16px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl .mode{margin-left:auto}
+.codebox{border:1.5px solid var(--rule);border-radius:10px;overflow:hidden}
+.codebox h3{margin:0;padding:8px 12px;font:600 14px "JetBrains Mono",monospace;border-bottom:1.5px solid var(--rule);display:flex;justify-content:space-between;gap:10px}
+.codebox h3 small{font:400 13px Inter,sans-serif;color:var(--mute)}
+.code{margin:0;padding:6px 0;overflow-x:auto;font:14px/1.75 "JetBrains Mono",ui-monospace,monospace}
+.code div{padding:0 12px;white-space:pre;border-left:4px solid transparent}
+.code div.on{background:var(--cur);border-left-color:var(--ink);font-weight:600}
+.code div.bad{background:color-mix(in srgb,var(--err) 16%,transparent);border-left-color:var(--err)}
+.msg{margin:0;padding:10px 12px;border-top:1.5px solid var(--rule);min-height:3.3em;font-size:15.5px}
+.msg b{font-family:"JetBrains Mono",monospace}
+.msg .e{color:var(--err);font-weight:600}
+.log{list-style:none;margin:0;padding:0;font:14px/1.5 "JetBrains Mono",monospace;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.log li:first-child{color:var(--ink);font-weight:600}
+.log li.e{color:var(--err)}
+details{font-size:15px}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+.totrace{align-self:flex-start;height:auto;min-height:44px;padding:8px 14px;white-space:normal;text-align:left}
+footer{padding-bottom:40px;color:var(--mute);font-size:14px}
+footer p{margin:4px 0;max-width:85ch}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);gap:36px}}
+@media(prefers-reduced-motion:reduce){.ptr,.cell{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>Stacks and queues with pointers</h1>
+    <p>A fixed array of 6 slots. Push, pop, enqueue and dequeue run one line at a time, so you can watch each pointer move and each value get written or read.</p>
+  </div>
+  <div class="opts">
+    <div class="seg" role="group" aria-label="Code language"><button id="lps" aria-pressed="true">Pseudocode</button><button id="lpy" aria-pressed="false">Python</button></div>
+    <label class="sp">Speed <select id="speed"><option value="1300">Slow</option><option value="700" selected>Normal</option><option value="250">Fast</option><option value="0">Instant</option></select></label>
+  </div>
+</header>
+
+<main class="band">
+  <section class="panel" aria-label="Stack">
+    <div class="ph"><h2>Stack</h2><span>Last in, first out. One pointer: top.</span></div>
+    <div class="field">
+      <div class="sfig" id="sfig"></div>
+      <div class="stats" id="sstats"></div>
+      <p class="note">A pop does not erase the value. The pointer moves down and the old value is left behind, greyed out, until a push overwrites it.</p>
+    </div>
+    <div class="ctl">
+      <input type="number" id="sval" aria-label="Value to push" min="-999" max="999">
+      <button class="primary" id="push">Push</button>
+      <button id="pop">Pop</button>
+      <button id="sreset">Reset</button>
+    </div>
+    <div class="codebox"><h3><span id="stitle">push(x)</span><small id="sline"></small></h3><div class="code" id="scode"></div><p class="msg" id="smsg"></p></div>
+    <ol class="log" id="slog" aria-label="Stack history"></ol>
+    <button class="totrace" data-preset="ps-stack" hidden>Trace the whole stack program line by line</button>
+  </section>
+
+  <section class="panel" aria-label="Queue">
+    <div class="ph"><h2>Queue</h2><span>First in, first out. Two pointers: front and rear.</span></div>
+    <div class="field">
+      <div class="qfig" id="qfig"></div>
+      <div class="stats" id="qstats"></div>
+      <p class="note" id="qnote"></p>
+    </div>
+    <div class="ctl">
+      <input type="number" id="qval" aria-label="Value to enqueue" min="-999" max="999">
+      <button class="primary" id="enq">Enqueue</button>
+      <button id="deq">Dequeue</button>
+      <button id="qreset">Reset</button>
+      <div class="seg mode" role="group" aria-label="Queue type"><button id="mcirc" aria-pressed="true">Circular</button><button id="mlin" aria-pressed="false">Linear</button></div>
+    </div>
+    <div class="codebox"><h3><span id="qtitle">enqueue(x)</span><small id="qline"></small></h3><div class="code" id="qcode"></div><p class="msg" id="qmsg"></p></div>
+    <ol class="log" id="qlog" aria-label="Queue history"></ol>
+    <button class="totrace" data-preset="ps-queue" hidden>Trace the whole queue program line by line</button>
+  </section>
+</main>
+
+<footer class="band">
+  <details>
+    <summary>Starting values and the rules being used</summary>
+    <p>Stack: top starts at −1 (empty) and points at the top item. Full when top = SIZE − 1. Some textbooks point top at the next free slot instead, so their checks are off by one from these.</p>
+    <p>Circular queue: front = 0, rear = −1, count = 0. Full when count = SIZE, empty when count = 0. rear and front move with (pointer + 1) MOD SIZE, so they wrap from index 5 back to 0.</p>
+    <p>Linear queue: front = 0, rear = −1. Full when rear = SIZE − 1, empty when front &gt; rear. Slots before front are never reused, which is why circular queues exist.</p>
+    <p>Each panel opens with a few sample operations already done, so the pointers start mid-way.</p>
+  </details>
+</footer>
+
+<script>
+{
+const SIZE = 6;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AR = {l: '<svg viewBox="0 0 16 16"><path d="M2 8l9-6v12z"/></svg>', d: '<svg viewBox="0 0 16 16"><path d="M8 14L2 5h12z"/></svg>', u: '<svg viewBox="0 0 16 16"><path d="M8 2l6 9H2z"/></svg>'};
+let lang = 'ps';
+const NM = {top: ['top', 'TopPointer'], front: ['front', 'FrontPointer'], rear: ['rear', 'RearPointer'], count: ['count', 'NumberInQueue']};
+const N = k => NM[k][lang === 'py' ? 0 : 1];
+
+const CODE = {
+  push: {py: [['def push(x):'], ['    if top == SIZE - 1:', 'check'], ["        return 'overflow'", 'fail'], ['    top = top + 1', 'inc'], ['    stack[top] = x', 'store']],
+         ps: [['PROCEDURE Push(Item)'], ['   IF TopPointer = Size - 1 THEN', 'check'], ['      OUTPUT "Stack full"', 'fail'], ['   ELSE'], ['      TopPointer ← TopPointer + 1', 'inc'], ['      Stack[TopPointer] ← Item', 'store'], ['   ENDIF'], ['ENDPROCEDURE']]},
+  pop: {py: [['def pop():'], ['    if top == -1:', 'check'], ["        return 'underflow'", 'fail'], ['    x = stack[top]', 'read'], ['    top = top - 1', 'dec'], ['    return x', 'ret']],
+        ps: [['FUNCTION Pop() RETURNS INTEGER'], ['   IF TopPointer = -1 THEN', 'check'], ['      RETURN -1   // stack empty', 'fail'], ['   ENDIF'], ['   Item ← Stack[TopPointer]', 'read'], ['   TopPointer ← TopPointer - 1', 'dec'], ['   RETURN Item', 'ret'], ['ENDFUNCTION']]},
+  enqC: {py: [['def enqueue(x):'], ['    if count == SIZE:', 'check'], ["        return 'full'", 'fail'], ['    rear = (rear + 1) % SIZE', 'inc'], ['    queue[rear] = x', 'store'], ['    count = count + 1', 'cnt']],
+         ps: [['PROCEDURE Enqueue(Item)'], ['   IF NumberInQueue = Size THEN', 'check'], ['      OUTPUT "Queue full"', 'fail'], ['   ELSE'], ['      RearPointer ← (RearPointer + 1) MOD Size', 'inc'], ['      Queue[RearPointer] ← Item', 'store'], ['      NumberInQueue ← NumberInQueue + 1', 'cnt'], ['   ENDIF'], ['ENDPROCEDURE']]},
+  deqC: {py: [['def dequeue():'], ['    if count == 0:', 'check'], ["        return 'empty'", 'fail'], ['    x = queue[front]', 'read'], ['    front = (front + 1) % SIZE', 'inc'], ['    count = count - 1', 'cnt'], ['    return x', 'ret']],
+         ps: [['FUNCTION Dequeue() RETURNS INTEGER'], ['   IF NumberInQueue = 0 THEN', 'check'], ['      RETURN -1   // queue empty', 'fail'], ['   ENDIF'], ['   Item ← Queue[FrontPointer]', 'read'], ['   FrontPointer ← (FrontPointer + 1) MOD Size', 'inc'], ['   NumberInQueue ← NumberInQueue - 1', 'cnt'], ['   RETURN Item', 'ret'], ['ENDFUNCTION']]},
+  enqL: {py: [['def enqueue(x):'], ['    if rear == SIZE - 1:', 'check'], ["        return 'full'", 'fail'], ['    rear = rear + 1', 'inc'], ['    queue[rear] = x', 'store']],
+         ps: [['PROCEDURE Enqueue(Item)'], ['   IF RearPointer = Size - 1 THEN', 'check'], ['      OUTPUT "Queue full"', 'fail'], ['   ELSE'], ['      RearPointer ← RearPointer + 1', 'inc'], ['      Queue[RearPointer] ← Item', 'store'], ['   ENDIF'], ['ENDPROCEDURE']]},
+  deqL: {py: [['def dequeue():'], ['    if front > rear:', 'check'], ["        return 'empty'", 'fail'], ['    x = queue[front]', 'read'], ['    front = front + 1', 'inc'], ['    return x', 'ret']],
+         ps: [['FUNCTION Dequeue() RETURNS INTEGER'], ['   IF FrontPointer > RearPointer THEN', 'check'], ['      RETURN -1   // queue empty', 'fail'], ['   ENDIF'], ['   Item ← Queue[FrontPointer]', 'read'], ['   FrontPointer ← FrontPointer + 1', 'inc'], ['   RETURN Item', 'ret'], ['ENDFUNCTION']]}
+};
+const TITLE = {push: 'push(x)', pop: 'pop()', enqC: 'enqueue(x)', deqC: 'dequeue()', enqL: 'enqueue(x)', deqL: 'dequeue()'};
+const TITLE_PS = {push: 'Push(Item)', pop: 'Pop()', enqC: 'Enqueue(Item)', deqC: 'Dequeue()', enqL: 'Enqueue(Item)', deqL: 'Dequeue()'};
+
+const clone = o => JSON.parse(JSON.stringify(o));
+const freshStack = () => ({arr: Array(SIZE).fill(null), top: -1});
+const freshQueue = mode => ({arr: Array(SIZE).fill(null), front: 0, rear: -1, count: 0, mode});
+
+/* Each operation returns the steps it takes: which code line, the state after that line, and what happened. */
+function opPush(s0, x){
+  const s = clone(s0), out = [{k: null, s: clone(s), m: `Calling push(${x}).`}];
+  const full = s.top === SIZE - 1;
+  out.push({k: 'check', s: clone(s), m: full ? `${N('top')} is ${s.top}, the last index. The stack is full.` : `${N('top')} is ${s.top}, not ${SIZE - 1}, so there is room.`});
+  if (full){ out.push({k: 'fail', s: clone(s), m: 'Stack overflow. Nothing changes.', err: true}); return {out, s, log: `push(${x}) → overflow`, err: true}; }
+  s.top++; out.push({k: 'inc', s: clone(s), m: `${N('top')} moves up to ${s.top}.`});
+  s.arr[s.top] = x; out.push({k: 'store', s: clone(s), hi: s.top, m: `${x} is written into index ${s.top}. It is now the top item.`});
+  return {out, s, log: `push(${x}) → ${N('top')} = ${s.top}`};
+}
+function opPop(s0){
+  const s = clone(s0), out = [{k: null, s: clone(s), m: 'Calling pop().'}];
+  const empty = s.top === -1;
+  out.push({k: 'check', s: clone(s), m: empty ? `${N('top')} is −1. The stack is empty.` : `${N('top')} is ${s.top}, not −1, so there is an item.`});
+  if (empty){ out.push({k: 'fail', s: clone(s), m: 'Stack underflow. There is nothing to pop.', err: true}); return {out, s, log: 'pop() → underflow', err: true}; }
+  const x = s.arr[s.top];
+  out.push({k: 'read', s: clone(s), hi: s.top, m: `Read ${x} from index ${s.top}.`});
+  s.top--; out.push({k: 'dec', s: clone(s), hi: s.top + 1, m: `${N('top')} moves down to ${s.top}. ${x} is still in the array but is no longer part of the stack.`});
+  out.push({k: 'ret', s: clone(s), m: `pop() returns ${x}.`});
+  return {out, s, log: `pop() → ${x}`};
+}
+function opEnq(q0, x){
+  const s = clone(q0), circ = s.mode === 'circ', out = [{k: null, s: clone(s), m: `Calling enqueue(${x}).`}];
+  const full = circ ? s.count === SIZE : s.rear === SIZE - 1;
+  let m;
+  if (circ) m = full ? `${N('count')} is ${SIZE}. Every slot holds a queued item, so the queue is full.` : `${N('count')} is ${s.count}, less than ${SIZE}, so there is room.`;
+  else m = full ? `${N('rear')} is ${SIZE - 1}, the last index, so the queue is full.${s.front > 0 ? ` Slots 0 to ${s.front - 1} are free, but a linear queue can never reuse them.` : ''}` : `${N('rear')} is ${s.rear}, not ${SIZE - 1}, so there is room.`;
+  out.push({k: 'check', s: clone(s), m});
+  if (full){ out.push({k: 'fail', s: clone(s), m: 'Queue full. Nothing changes.', err: true}); return {out, s, log: `enqueue(${x}) → full`, err: true}; }
+  const old = s.rear;
+  s.rear = circ ? (s.rear + 1) % SIZE : s.rear + 1;
+  out.push({k: 'inc', s: clone(s), m: circ ? `(${old} + 1) MOD ${SIZE} = ${s.rear}. ${N('rear')} moves to ${s.rear}${old === SIZE - 1 ? ', wrapping round to the start' : ''}.` : `${N('rear')} moves to ${s.rear}.`});
+  s.arr[s.rear] = x; out.push({k: 'store', s: clone(s), hi: s.rear, m: `${x} is written into index ${s.rear}, the back of the queue.`});
+  if (circ){ s.count++; out.push({k: 'cnt', s: clone(s), m: `${N('count')} goes up to ${s.count}.`}); }
+  return {out, s, log: `enqueue(${x}) → ${N('rear')} = ${s.rear}`};
+}
+function opDeq(q0){
+  const s = clone(q0), circ = s.mode === 'circ', out = [{k: null, s: clone(s), m: 'Calling dequeue().'}];
+  const empty = circ ? s.count === 0 : s.front > s.rear;
+  out.push({k: 'check', s: clone(s), m: circ ? (empty ? `${N('count')} is 0. The queue is empty.` : `${N('count')} is ${s.count}, so there is an item.`) : (empty ? `${N('front')} (${s.front}) is past ${N('rear')} (${s.rear}). The queue is empty.` : `${N('front')} (${s.front}) is not past ${N('rear')} (${s.rear}), so there is an item.`)});
+  if (empty){ out.push({k: 'fail', s: clone(s), m: 'Queue empty. There is nothing to dequeue.', err: true}); return {out, s, log: 'dequeue() → empty', err: true}; }
+  const x = s.arr[s.front], at = s.front;
+  out.push({k: 'read', s: clone(s), hi: at, m: `Read ${x} from index ${at}, the front of the queue.`});
+  s.front = circ ? (s.front + 1) % SIZE : s.front + 1;
+  out.push({k: 'inc', s: clone(s), hi: at, m: circ ? `(${at} + 1) MOD ${SIZE} = ${s.front}. ${N('front')} moves to ${s.front}${at === SIZE - 1 ? ', wrapping round to the start' : ''}. ${x} stays in the array but is no longer queued.` : `${N('front')} moves to ${s.front}. ${x} stays in the array but is no longer queued.`});
+  if (circ){ s.count--; out.push({k: 'cnt', s: clone(s), m: `${N('count')} goes down to ${s.count}.`}); }
+  out.push({k: 'ret', s: clone(s), m: `dequeue() returns ${x}.`});
+  return {out, s, log: `dequeue() → ${x}`};
+}
+
+/* ---------- drawing ---------- */
+const P = {
+  s: {state: freshStack(), op: 'push', key: null, busy: false, logs: []},
+  q: {state: freshQueue('circ'), op: 'enqC', key: null, busy: false, logs: []}
+};
+
+function buildStack(){
+  let rows = '';
+  for (let i = SIZE - 1; i >= 0; i--) rows += `<span class="idx">${i}</span><div class="cell" id="sc${i}"></div>`;
+  $('sfig').innerHTML = `<div class="srows">${rows}</div><div class="sbase">bottom of the stack (top = −1 means empty)</div><div class="sptrs"><div class="ptr" id="sptr">${AR.l}<span id="sptrl"></span></div></div>`;
+}
+function drawStack(s, hi){
+  for (let i = 0; i < SIZE; i++){
+    const c = $('sc' + i), v = s.arr[i];
+    c.textContent = v === null ? '' : v;
+    c.className = 'cell ' + (i <= s.top ? '' : v === null ? 'empty' : 'stale') + (i === hi ? ' hi' : '');
+  }
+  const c0 = $('sc' + (SIZE - 1)), rowH = $('sc0').offsetTop - c0.offsetTop;
+  const step = SIZE > 1 ? rowH / (SIZE - 1) : 54;
+  const y = s.top >= 0 ? $('sc' + s.top).offsetTop + 24 - 11 : $('sc0').offsetTop + step + 2;
+  $('sptr').style.transform = `translateY(${y}px)`;
+  $('sptrl').textContent = `${N('top')} = ${s.top}`;
+  $('sstats').innerHTML = `<span>${esc(N('top'))} = ${s.top}</span><span>${s.top + 1} item${s.top === 0 ? '' : 's'}</span><span>SIZE = ${SIZE}</span>`;
+}
+
+const COLS = SIZE + 2;
+const colX = p => `${((p + 1.5) / COLS) * 100}%`;
+function buildQueue(){
+  const circ = P.q.state.mode === 'circ';
+  let cells = '<div></div>';
+  for (let i = 0; i < SIZE; i++) cells += `<div class="slot"><div class="cell" id="qc${i}"></div><span class="idx">${i}</span></div>`;
+  cells += '<div></div>';
+  $('qfig').innerHTML = `<div class="ptr qp f" id="qf"><span id="qfl"></span>${AR.d}</div>
+    <div class="qrow" style="grid-template-columns:repeat(${COLS},minmax(0,1fr))">${cells}</div>
+    <div class="qlane"><div class="ptr qp" id="qr">${AR.u}<span id="qrl"></span></div></div>
+    ${circ ? `<div class="wrap"><div class="arc" style="left:${colX(0)};right:calc(100% - ${colX(SIZE - 1)})"></div><span>after index ${SIZE - 1}, MOD ${SIZE} wraps back to 0</span></div>` : ''}`;
+  $('qnote').textContent = circ
+    ? 'Only the slots from front, counting count items, are in the queue. The pointers chase each other round the array.'
+    : 'Hatched slots sit before front. They are free, but a linear queue never goes back to use them.';
+}
+function liveQ(s){
+  const live = new Set();
+  if (s.mode === 'circ') for (let k = 0; k < s.count; k++) live.add((s.front + k) % SIZE);
+  else for (let i = s.front; i <= s.rear; i++) live.add(i);
+  return live;
+}
+function drawQueue(s, hi){
+  const live = liveQ(s);
+  for (let i = 0; i < SIZE; i++){
+    const c = $('qc' + i), v = s.arr[i];
+    c.textContent = v === null ? '' : v;
+    let cls = live.has(i) ? '' : (s.mode === 'lin' && i < s.front) ? 'waste' : v === null ? 'empty' : 'stale';
+    c.className = 'cell ' + cls + (i === hi ? ' hi' : '');
+  }
+  $('qf').style.left = colX(s.front); $('qfl').textContent = `${N('front')} = ${s.front}`;
+  $('qr').style.left = colX(s.rear); $('qrl').textContent = `${N('rear')} = ${s.rear}`;
+  $('qstats').innerHTML = `<span>${esc(N('front'))} = ${s.front}</span><span>${esc(N('rear'))} = ${s.rear}</span>` + (s.mode === 'circ' ? `<span>${esc(N('count'))} = ${s.count}</span>` : `<span>${live.size} queued</span>`);
+}
+
+function drawCode(id, op, key, err){
+  const lines = CODE[op][lang];
+  const box = $(id + 'code');
+  box.innerHTML = lines.map(([t, k]) => `<div class="${k && k === key ? (err ? 'bad' : 'on') : ''}">${esc(t)}</div>`).join('');
+  $(id + 'title').textContent = (lang === 'py' ? TITLE : TITLE_PS)[op];
+  const n = lines.findIndex(l => l[1] && l[1] === key);
+  $(id + 'line').textContent = n >= 0 ? `line ${n + 1} of ${lines.length}` : '';
+}
+function drawLog(id){
+  $(id + 'log').innerHTML = P[id].logs.slice(0, 6).map(l => `<li class="${l.err ? 'e' : ''}">${esc(l.t)}</li>`).join('');
+}
+function show(id, st){
+  const p = P[id];
+  (id === 's' ? drawStack : drawQueue)(st.s, st.hi);
+  drawCode(id, p.op, st.k, st.err);
+  $(id + 'msg').innerHTML = st.err ? `<span class="e">${esc(st.m)}</span>` : esc(st.m);
+}
+
+/* ---------- running ---------- */
+const delay = () => +$('speed').value;
+function setBusy(id, b){
+  P[id].busy = b;
+  const ids = id === 's' ? ['push', 'pop', 'sreset'] : ['enq', 'deq', 'qreset', 'mcirc', 'mlin'];
+  for (const x of ids) $(x).disabled = b;
+}
+function run(id, op, res){
+  const p = P[id];
+  if (p.busy) return;
+  p.op = op;
+  const d = delay(), steps = res.out;
+  setBusy(id, true);
+  let i = d ? 0 : steps.length - 1;
+  const tick = () => {
+    show(id, steps[i]);
+    if (++i < steps.length) setTimeout(tick, d);
+    else { p.state = res.s; p.logs.unshift({t: res.log, err: res.err}); drawLog(id); setBusy(id, false); p.last = steps[steps.length - 1]; }
+  };
+  tick();
+}
+function nextVal(id){ const v = 1 + Math.floor(Math.random() * 98); $(id + 'val').value = v; }
+function readVal(id){
+  let v = parseInt($(id + 'val').value, 10);
+  if (!Number.isFinite(v)) v = 1 + Math.floor(Math.random() * 98);
+  v = Math.max(-999, Math.min(999, v));
+  nextVal(id);
+  return v;
+}
+
+function seedStack(){
+  let s = freshStack();
+  for (const x of [12, 7, 31]) s = opPush(s, x).s;
+  P.s.state = s; P.s.op = 'push'; P.s.logs = [{t: 'push(12), push(7), push(31)'}];
+  const st = {k: null, s, m: 'Three values are already on the stack. Press Push to add one, or Pop to take the top one off.'};
+  P.s.last = st; show('s', st); drawLog('s');
+}
+function seedQueue(mode){
+  let s = freshQueue(mode);
+  for (const x of [4, 9, 15, 22, 8]) s = opEnq(s, x).s;
+  for (let k = 0; k < 2; k++) s = opDeq(s).s;
+  P.q.state = s; P.q.op = mode === 'circ' ? 'enqC' : 'enqL'; P.q.logs = [{t: 'enqueue 4, 9, 15, 22, 8; dequeue twice'}];
+  buildQueue();
+  const st = {k: null, s, m: mode === 'circ'
+    ? 'Five values went in and two came out, so front is at 2. Enqueue twice more to watch rear wrap round to index 0.'
+    : 'Five values went in and two came out, so front is at 2. Enqueue twice more: the second one says full even though slots 0 and 1 are free.'};
+  P.q.last = st; show('q', st); drawLog('q');
+}
+
+$('push').addEventListener('click', () => run('s', 'push', opPush(P.s.state, readVal('s'))));
+$('pop').addEventListener('click', () => run('s', 'pop', opPop(P.s.state)));
+$('sreset').addEventListener('click', () => { P.s.state = freshStack(); P.s.logs = []; P.s.op = 'push'; const st = {k: null, s: P.s.state, m: 'Empty stack. top is −1.'}; P.s.last = st; show('s', st); drawLog('s'); });
+$('enq').addEventListener('click', () => run('q', P.q.state.mode === 'circ' ? 'enqC' : 'enqL', opEnq(P.q.state, readVal('q'))));
+$('deq').addEventListener('click', () => run('q', P.q.state.mode === 'circ' ? 'deqC' : 'deqL', opDeq(P.q.state)));
+$('qreset').addEventListener('click', () => { const m = P.q.state.mode; P.q.state = freshQueue(m); P.q.logs = []; P.q.op = m === 'circ' ? 'enqC' : 'enqL'; const st = {k: null, s: P.q.state, m: 'Empty queue. front is 0, rear is −1.'}; P.q.last = st; show('q', st); drawLog('q'); });
+for (const [id, m] of [['mcirc', 'circ'], ['mlin', 'lin']]) $(id).addEventListener('click', () => {
+  if (P.q.busy || P.q.state.mode === m) return;
+  $('mcirc').setAttribute('aria-pressed', m === 'circ'); $('mlin').setAttribute('aria-pressed', m === 'lin');
+  seedQueue(m);
+});
+for (const [id, l] of [['lpy', 'py'], ['lps', 'ps']]) $(id).addEventListener('click', () => {
+  lang = l;
+  $('lpy').setAttribute('aria-pressed', l === 'py'); $('lps').setAttribute('aria-pressed', l === 'ps');
+  for (const k of ['s', 'q']) if (P[k].last) show(k, P[k].last);
+});
+$('sval').addEventListener('keydown', e => { if (e.key === 'Enter') $('push').click(); });
+$('qval').addEventListener('keydown', e => { if (e.key === 'Enter') $('enq').click(); });
+const ro = new ResizeObserver(() => { if (P.s.last && !P.s.busy) drawStack(P.s.last.s, P.s.last.hi); });
+ro.observe($('sfig'));
+
+buildStack();
+nextVal('s'); nextVal('q');
+if (window.parent !== window) for (const b of document.querySelectorAll('.totrace')){ b.hidden = false; b.addEventListener('click', () => window.parent.postMessage({open: 'tracer', preset: b.dataset.preset}, '*')); }
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+
+seedStack();
+seedQueue('circ');
+}
+</script>
+</body>
+</html>

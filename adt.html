@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADT exam practice</title>
+<meta name="claude:search" content="Mark-scheme based practice for stacks, queues and linked lists in AS and A Level Computer Science (9618). It shows what twelve recent Paper 2 questions asked and how their marks are awarded, then gives new questions marked the same way: generated stack, circular queue and linked list diagram drills, explain questions with a mark point checklist, complete-the-steps algorithms and quick facts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* VOICE an examiner coaching you: here is what earns the mark, now try it and see what you would get
+   IDEA the mark scheme turned inside out: each answer is checked point by point, the way it is marked
+   PICTURE a mint answer sheet beside the question, every mark point ticked or crossed with its reason
+   COLOUR white ground, black ink, mint for answer sheets and earned marks; red only for lost marks and traps
+   TYPE Space Grotesk 700 for titles and scores, Inter for text, JetBrains Mono for values, pointers and code
+   LAYOUT findings (bars), marking rules (cards), then four practice sections with their own scores */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f5f5f3,#151515);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--ok:light-dark(#14823f,#45e68a);--err:light-dark(#b3261e,#ff8a80);--errbg:light-dark(#fdf1f0,#2a1513)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+header{padding-top:clamp(20px,3vw,36px)}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:700 clamp(23px,2.6vw,30px)/1.15 "Space Grotesk",Inter,sans-serif;margin:0 0 6px;border-top:3px solid var(--ink);padding-top:12px}
+h3{font:700 19px/1.25 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}
+h4{font:600 13px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+p,li{max-width:74ch}
+p{margin:8px 0}
+code{font:500 .9em "JetBrains Mono",monospace;background:var(--soft);border-radius:4px;padding:1px 5px}
+.lede{color:var(--mute);margin-top:10px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--cur);margin-left:8px;vertical-align:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;border:1.5px solid var(--rule);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
+.toc a:hover{border-color:var(--ink)}
+.tally{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--rule);padding-top:8px;padding-bottom:8px;margin-top:14px}
+.tally .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14.5px}
+.tally b{font:700 18px "Space Grotesk",Inter,sans-serif}
+.tally button{min-height:34px;font-size:13.5px;font-weight:500;padding:0 10px}
+section{padding-top:34px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+select,input[type=text]{min-height:40px;padding:0 10px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px}
+textarea{width:100%;min-height:150px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--cell);font-size:16px;line-height:1.5;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+/* findings */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:26px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.bar.top .t i{background:var(--ok)}
+.bar b{font:700 16px "Space Grotesk",Inter,sans-serif;text-align:right}
+.note{color:var(--mute);font-size:14px}
+details.src{margin-top:14px;border:1.5px solid var(--rule);border-radius:10px;padding:8px 14px}
+details.src summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.tw{overflow-x:auto;margin:10px 0}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px}
+table.t th{font:600 13px Inter,sans-serif;color:var(--mute);text-align:left;padding:6px 10px;border-bottom:1.5px solid var(--rule);white-space:nowrap}
+table.t td{padding:6px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+/* rules */
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;margin-top:12px;counter-reset:r}
+.rule{border:1.5px solid var(--rule);border-radius:14px;padding:14px 16px 14px 60px;position:relative;counter-increment:r}
+.rule::before{content:counter(r);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 15px "Space Grotesk",Inter,sans-serif}
+.rule h3{font-size:17px}
+.rule p{font-size:15px;margin:4px 0 0}
+.rule .eg{font-size:14px;color:var(--mute)}
+.rule .eg b{color:var(--ok)}
+.rule .eg s{color:var(--err)}
+/* drills */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.seg button{min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sheet{background:var(--field);color:var(--fink);border-radius:18px;padding:clamp(14px,2vw,22px);margin-top:10px}
+.sheet p{max-width:none}
+.qtext{font-size:16px}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ops span{background:var(--cell);color:var(--ink);border-radius:6px;padding:2px 10px;font:600 14.5px "JetBrains Mono",monospace}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start;margin-top:10px}
+.mem{border-collapse:collapse;background:var(--cell);color:var(--ink);border-radius:10px;overflow:hidden;width:100%;font:600 15px "JetBrains Mono",monospace}
+.mem th{font:600 12.5px Inter,sans-serif;color:var(--mute);padding:6px 8px;text-align:center;border-bottom:1.5px solid var(--rule)}
+.mem td{padding:3px 8px;border-bottom:1px solid var(--rule);text-align:center;height:40px}
+.mem td.ix{color:var(--mute);font-weight:600;width:4.5em}
+.mem input[type=text]{width:100%;min-width:4.5em;min-height:34px;text-align:center;font:600 15px "JetBrains Mono",monospace;padding:0 6px;border-width:1.5px}
+.mem input.given{border-style:dashed;color:var(--mute)}
+.mem td.p{width:4.8em}
+.mem label.ptr{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:34px;cursor:pointer;border-radius:6px;font-size:12px;color:var(--mute)}
+.mem label.ptr input{width:18px;height:18px;accent-color:var(--ok);margin:0}
+.mem tr.okrow td{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.mem td.bad input,.mem input.bad{border-color:var(--err);background:var(--errbg)}
+.mem .arrow{font:600 12.5px Inter,sans-serif;color:var(--ink);white-space:nowrap}
+.vars{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.vars label{display:flex;flex-direction:column;gap:3px;font:600 13px "JetBrains Mono",monospace}
+.vars input{width:7em;text-align:center;font:600 15px "JetBrains Mono",monospace}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:6px 0}
+.node{display:inline-flex;border:2px solid var(--fink);border-radius:6px;overflow:hidden;font:600 14px "JetBrains Mono",monospace;background:var(--cell);color:var(--ink)}
+.node b{padding:5px 10px;font-weight:600}
+.node i{padding:5px 8px;border-left:2px solid var(--fink);font-style:normal;color:var(--mute);min-width:1.6em;text-align:center}
+.ar{width:22px;height:2px;background:var(--fink);position:relative;margin:0 6px 0 2px}
+.ar::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:8px solid var(--fink);border-right:0}
+.plbl{font:700 13px "JetBrains Mono",monospace;margin-right:4px}
+.marks{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.marks li{display:flex;gap:10px;align-items:flex-start;background:var(--cell);color:var(--ink);border-radius:10px;padding:8px 12px;max-width:none;font-size:15px}
+.marks li .m{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px Inter,sans-serif;border:2px solid var(--ok);color:var(--ok)}
+.marks li.lost .m{border-color:var(--err);color:var(--err)}
+.marks li.info .m{border-color:var(--mute);color:var(--mute)}
+.score{font:700 22px "Space Grotesk",Inter,sans-serif;margin:12px 0 0}
+.log{background:var(--cell);color:var(--ink);border-radius:10px;padding:10px 14px;margin-top:10px;font-size:14.5px}
+.log ol{margin:4px 0;padding-left:1.3em}
+/* written */
+.wq{border:1.5px solid var(--rule);border-radius:14px;padding:14px 16px;margin-top:14px}
+.wq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.wq .mk{font:700 15px "Space Grotesk",Inter,sans-serif;flex:none}
+.wq .ctx{font-size:14px;color:var(--mute)}
+.mp{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.mp li{max-width:none}
+.mp label{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:10px;background:var(--soft);cursor:pointer;font-size:15px}
+.mp input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--ok)}
+.mp .sug{font-size:12px;font-weight:600;color:var(--ok);white-space:nowrap;margin-left:auto;padding-left:8px}
+.mp .grp{font-size:12px;color:var(--mute);font-weight:600}
+.model{border-left:4px solid var(--ok);padding:6px 12px;margin-top:10px;background:var(--soft);border-radius:0 10px 10px 0;font-size:15px}
+.wscore{font:700 18px "Space Grotesk",Inter,sans-serif;margin:10px 0 0}
+/* steps */
+.steps{list-style:none;padding:0;margin:10px 0 0;counter-reset:s;display:grid;gap:8px}
+.steps li{counter-increment:s;background:var(--cell);color:var(--ink);border-radius:10px;padding:10px 12px 10px 48px;position:relative;max-width:none;line-height:2.1}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px "Space Grotesk",Inter,sans-serif;line-height:1}
+.steps select{min-height:36px;font-size:15px;max-width:100%}
+.steps select.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.steps select.bad{border-color:var(--err);background:var(--errbg)}
+.steps .why{display:block;font-size:14px;line-height:1.5;color:var(--mute);margin-top:4px}
+/* facts */
+.facts{display:grid;gap:8px;margin-top:10px;padding:0;list-style:none;counter-reset:f}
+.facts li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,15em);gap:8px 14px;align-items:center;border:1.5px solid var(--rule);border-radius:10px;padding:8px 12px;max-width:none;counter-increment:f}
+.facts li p{margin:0;font-size:15px}
+.facts li p::before{content:counter(f) ". ";font-weight:700}
+.facts input{width:100%}
+.facts input.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.facts input.bad{border-color:var(--err);background:var(--errbg)}
+.facts .ans{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
+.trap{border:1.5px solid var(--err);background:var(--errbg);border-radius:10px;padding:10px 14px;margin:14px 0 4px;max-width:80ch}
+.trap>b:first-child{color:var(--err);font:700 12.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.go{display:inline-flex;align-items:center;gap:8px;font-size:15px;margin:6px 8px 0 0}
+footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
+@media(max-width:620px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar .t{grid-column:1/-1;grid-row:2}.facts li{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>ADT exam practice <span class="tag">Syllabus 10.4</span></h1>
+  <p class="lede">Built from twelve recent Paper 2 questions on stacks, queues and linked lists (June 2021 to November 2023) and the way their mark schemes award each mark. Every question on this page is new, but it is asked and marked the same way, so you learn what actually earns the marks.</p>
+  <ul class="toc" aria-label="On this page">
+    <li><a href="#findings">What the papers ask</a></li>
+    <li><a href="#rules">How the marks are given</a></li>
+    <li><a href="#drills">Diagram drills</a></li>
+    <li><a href="#explain">Explain questions</a></li>
+    <li><a href="#steps">Complete the steps</a></li>
+    <li><a href="#facts">Quick facts</a></li>
+  </ul>
+</div></header>
+<div class="tally band"><div class="wrap"><span>Marks this session: <b id="tot">0 / 0</b></span><span id="totnote" class="note">Mark any answer to start your tally.</span><button id="reset">Reset tally</button></div></div>
+
+<main class="band"><div class="wrap">
+
+<section id="findings">
+  <h2>What the papers ask</h2>
+  <p>Twelve questions, 93 marks in total. Linked lists, stacks and queues share the marks almost equally, so expect any of them. The biggest single type of mark is <b>drawing the state after some operations</b>, which is also the most mechanical to practise.</p>
+  <div class="two">
+    <div><h3>Marks by data structure</h3><div class="bars" id="bars1"></div></div>
+    <div><h3>Marks by question style</h3><div class="bars" id="bars2"></div></div>
+  </div>
+  <details class="src"><summary>Where the numbers come from</summary>
+    <div class="tw"><table class="t" id="srcTable"><thead><tr><th>Paper 2 session</th><th>Structure</th><th>Question styles (marks)</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">v1, v2 and v3 are the three variants of each session's Paper 2. Counted from the questions and mark schemes you supplied; the questions themselves are not reproduced here.</p>
+  </details>
+</section>
+
+<section id="rules">
+  <h2>How the marks are given</h2>
+  <p>The same eight patterns run through every one of these mark schemes. Learn them and you know what the examiner is looking for before you read the question.</p>
+  <div class="rules">
+    <div class="rule"><h3>The check is a mark of its own</h3><p>Before adding, say it checks the structure is <b>not full</b> (or a free node exists). Before removing, <b>not empty</b>. Describe and complete-the-steps questions almost always reward this first line.</p></div>
+    <div class="rule"><h3>Name the pointer and what happens to it</h3><p>Marks go to the specific change, with the location if one is given.</p><p class="eg"><b>"EndOfQueue is incremented to 4, then the item is stored at location 4"</b> earns two marks. <s>"It moves along and the item goes in"</s> earns none.</p></div>
+    <div class="rule"><h3>Removing does not erase</h3><p>A pop or dequeue only moves a pointer. The old value stays in the array until it is overwritten. The answer diagrams leave those old values in place, so you may too.</p></div>
+    <div class="rule"><h3>Say the wrap-around out loud</h3><p>In a circular queue, a pointer at the last index goes back to the first. Describing it as "EndOfQueue moves from 9 to 0" is a separate mark from storing the item.</p></div>
+    <div class="rule"><h3>Linked list: new node's pointer first</h3><p>Insert = take the first free node, store the data, point the <b>new node</b> at the next node, move the free-list pointer on, then point the <b>previous node</b> at the new one. Change the previous node first and the rest of the list is lost.</p></div>
+    <div class="rule"><h3>"How is it implemented?" has a fixed list</h3><p>Array(s) with a <b>data type</b> and <b>size</b>; <b>integer</b> pointer variables; values that show <b>empty</b> at the start; a <b>null</b> value; and routines that do the <b>checks</b>. Each is its own mark.</p></div>
+    <div class="rule"><h3>Diagrams are marked in chunks</h3><p>Typically one mark per pointer and one per group of values (new values, unchanged values). A right diagram with an unlabelled pointer loses that pointer's mark.</p></div>
+    <div class="rule"><h3>There are more points than marks</h3><p>"Max 4" often sits over six creditable points. Write every relevant point briefly; a weak point costs nothing, a missing one might.</p></div>
+  </div>
+  <p class="trap"><b>Exam trap</b> If the end pointer points to the last item added, <b>front = end means one item</b>, not an empty queue. And a null pointer can be written as 0, −1, Ø or any index outside the array, as long as it cannot be mistaken for a real node.</p>
+</section>
+
+<section id="drills">
+  <h2>Diagram drills</h2>
+  <p>A fresh question every time. Fill in the cells and place the pointers, then press <b>Mark it</b>: each mark is checked the way the mark schemes do it, with the reason for every lost mark.</p>
+  <div class="seg" role="group" aria-label="Drill type">
+    <button data-drill="stack" aria-pressed="true">Stack in memory</button>
+    <button data-drill="queue" aria-pressed="false">Circular queue</button>
+    <button data-drill="ll" aria-pressed="false">Linked list in arrays</button>
+  </div>
+  <div class="sheet" id="drill"></div>
+  <p><button class="go" data-open="stacks-queues">Watch pushes, pops and wrap-around in the Stacks and queues tool</button></p>
+</section>
+
+<section id="explain">
+  <h2>Explain questions</h2>
+  <p>Write your answer as you would in the exam, then press <b>Mark my answer</b>. The mark points appear as a checklist. Points your wording seems to cover are pre-ticked as a suggestion, but <b>you</b> decide: tick only what you would show an examiner. Your answers stay on this device.</p>
+  <div id="wqs"></div>
+</section>
+
+<section id="steps">
+  <h2>Complete the steps</h2>
+  <p>Recent papers give an algorithm as numbered steps with gaps. Choose the words that fill each gap, then check. Every gap is a mark.</p>
+  <div id="stepSets"></div>
+</section>
+
+<section id="facts">
+  <h2>Quick facts</h2>
+  <p>One-mark questions that turn up in almost every paper. Type a short answer, then check them all.</p>
+  <ul class="facts" id="factList"></ul>
+  <div class="row"><button class="primary" id="factCheck">Check answers</button><button id="factClear">Clear</button><span class="wscore" id="factScore"></span></div>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap">Analysis of twelve past Paper 2 questions and mark schemes for 9618. All questions on this page are new practice questions written in the same style. An independent study page, not produced or endorsed by the exam board.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {get(k){ try { return JSON.parse(localStorage.getItem('pv-adt:' + k)); } catch (e){ return null; } }, set(k, v){ try { localStorage.setItem('pv-adt:' + k, JSON.stringify(v)); } catch (e){} }};
+const inFrame = window.parent !== window;
+for (const b of document.querySelectorAll('.go')){ if (!inFrame){ b.hidden = true; continue; } b.addEventListener('click', () => window.parent.postMessage({open: b.dataset.open, preset: b.dataset.preset}, '*')); }
+
+/* ---------- session tally ---------- */
+const T = store.get('tally') || {};
+function tally(key, got, max){ T[key] = [got, max]; store.set('tally', T); showTally(); }
+function showTally(){
+  const v = Object.values(T), got = v.reduce((a, x) => a + x[0], 0), max = v.reduce((a, x) => a + x[1], 0);
+  $('tot').textContent = `${got} / ${max}`;
+  $('totnote').textContent = max ? `${v.length} answer${v.length === 1 ? '' : 's'} marked, ${Math.round(100 * got / max)}%.` : 'Mark any answer to start your tally.';
+}
+$('reset').onclick = () => { for (const k in T) delete T[k]; store.set('tally', T); showTally(); };
+showTally();
+
+/* ---------- findings ---------- */
+const SRC = [
+  ['June 2021 v1', 'Linked list', 'Explain an ordered insert (4); implement with arrays (2)'],
+  ['June 2021 v2', 'Linked list', 'Name the ADT and its parts (4); redraw after sorting (2)'],
+  ['November 2021 v1', 'Queue', 'Describe add and remove (4); meaning of front = end (1); redraw after operations (5)'],
+  ['June 2022 v1', 'Stack', 'Longest-stored value and pointer after pops (2); redraw after operations (4)'],
+  ['November 2022 v1', 'Linked list', 'Redraw after inserts and deletes (4); compare with an array (4); implement (4)'],
+  ['November 2022 v2', 'Stack', 'Another ADT and its features (3); implement with an array (5); redraw after groups of operations (5)'],
+  ['November 2022 v3', 'Queue', 'Extra fact to declare an array (1); operations and their checks (4); declare and initialise (5)'],
+  ['June 2023 v2', 'Queue', 'Describe adding two items with wrap-around (4); count the items (1)'],
+  ['June 2023 v3', 'Stack', 'Maximum pops (1); redraw with variables after operations (4)'],
+  ['November 2023 v1', 'Stack', 'Map the stack onto an array (3); complete the Push steps (5)'],
+  ['November 2023 v2', 'Linked list', 'Map the list and free list onto arrays (5); complete the insert steps (4)'],
+  ['November 2023 v3', 'Queue', 'Map the queue onto an array (3)']
+];
+$('srcTable').tBodies[0].innerHTML = SRC.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const bars = (id, rows) => { const mx = Math.max(...rows.map(r => r[1])); $(id).innerHTML = rows.map(([l, v], i) => `<div class="bar${i ? '' : ' top'}"><span>${esc(l)}</span><span class="t"><i style="width:${(100 * v / mx).toFixed(1)}%"></i></span><b>${v}</b></div>`).join(''); };
+bars('bars1', [['Linked list', 33], ['Stack', 29], ['Queue', 27], ['ADTs in general', 4]]);
+bars('bars2', [['Redraw after operations', 24], ['Describe an operation', 16], ['Explain the implementation', 16], ['Short facts and terms', 13], ['Map onto an array', 11], ['Complete the steps', 9], ['Compare with an array', 4]]);
+
+/* ---------- helpers ---------- */
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = s => String(s ?? '').trim().replace(/^['"‘’“”]+|['"‘’“”]+$/g, '').trim().toUpperCase();
+const markList = items => `<ul class="marks">${items.map(m => `<li class="${m.info ? 'info' : m.ok ? '' : 'lost'}"><span class="m">${m.info ? 'i' : m.ok ? '✓' : '✗'}</span><span><b>${esc(m.t)}</b>${m.why ? ` ${esc(m.why)}` : ''}</span></li>`).join('')}</ul>`;
+
+/*LOGIC*/
+function genStack(){
+  for (;;){
+    const N = 8, base = pick([200, 300, 500, 950]), up = Math.random() < 0.5;
+    const pool = shuffle('ABCDEFGHJKLMNPRSTVWXYZ'.split(''));
+    const n0 = rnd(3, 5), cells = Array(N).fill('');
+    for (let i = 0; i < n0; i++) cells[i] = pool.pop();
+    const init = cells.slice(), ops = [], written = new Set();
+    let t = n0 - 1, pushes = 0, pops = 0;
+    const k = rnd(5, 7);
+    for (let j = 0; j < k; j++){
+      let push = Math.random() < 0.5;
+      if (t >= N - 1) push = false;
+      if (t <= 0) push = true;
+      if (push){ const v = pool.pop(); t++; cells[t] = v; written.add(t); ops.push('PUSH ' + v); pushes++; }
+      else { t--; ops.push('POP'); pops++; }
+    }
+    if (pushes >= 2 && pops >= 2) return {kind: 'stack', N, base, up, addr: i => up ? base + i : base + N - 1 - i, init, initTop: n0 - 1, ops, fin: cells, top: t, written: [...written]};
+  }
+}
+function markStack(q, vals, ptr){
+  const a = q.addr, res = [];
+  res.push({ok: ptr === q.top, t: 'TopOfStack pointer', why: ptr === q.top ? `points to ${a(q.top)}, the last item added.` : `should point to ${a(q.top)}, the location of the last item added${ptr === null ? '; no pointer was placed' : ''}.`});
+  res.push({ok: norm(vals[q.top]) === q.fin[q.top], t: `Top value at ${a(q.top)}`, why: norm(vals[q.top]) === q.fin[q.top] ? `is ${q.fin[q.top]}.` : `should be ${q.fin[q.top]}, the last value pushed.`});
+  const other = q.written.filter(i => i < q.top);
+  if (other.length){ const ok = other.every(i => norm(vals[i]) === q.fin[i]); res.push({ok, t: 'Other pushed values', why: ok ? 'are in the right locations.' : `should be ${other.map(i => `${q.fin[i]} at ${a(i)}`).join(', ')}.`}); }
+  const kept = []; for (let i = 0; i < q.top; i++) if (!q.written.includes(i)) kept.push(i);
+  if (kept.length){ const ok = kept.every(i => norm(vals[i]) === q.fin[i]); res.push({ok, t: 'Values never popped', why: ok ? 'are unchanged.' : `must stay as they were: ${kept.map(i => `${q.fin[i]} at ${a(i)}`).join(', ')}.`}); }
+  const dead = []; for (let i = q.top + 1; i < q.N; i++){ const v = norm(vals[i]); if (v !== '' && v !== norm(q.fin[i])) dead.push(i); }
+  res.push({info: true, t: 'Above the top', why: dead.length ? `Location${dead.length > 1 ? 's' : ''} ${dead.map(a).join(', ')} hold${dead.length > 1 ? '' : 's'} a value that was never there. Above the top, leave the old value (what is really in memory) or leave it blank.` : 'Old values left above the top, or blanks, are both fine: a pop only moves the pointer.'});
+  return res;
+}
+function genQueue(){
+  for (;;){
+    const N = pick([8, 10]), c0 = rnd(2, N - 4);
+    const nearEnd = Math.random() < 0.7;
+    const f = nearEnd ? (N - c0 - rnd(0, 2) + N) % N : rnd(0, N - 1);
+    const pool = shuffle(['Ant', 'Bee', 'Cat', 'Cod', 'Elk', 'Emu', 'Fox', 'Gnu', 'Hen', 'Jay', 'Owl', 'Ram', 'Yak', 'Eel', 'Pig', 'Rat', 'Bat', 'Doe']);
+    const cells = Array(N).fill('');
+    for (let i = 0; i < c0; i++) cells[(f + i) % N] = pool.pop();
+    const init = cells.slice();
+    let front = f, end = (f + c0 - 1) % N, c = c0, adds = 0, rems = 0, wrapped = false;
+    const ops = [], written = new Set();
+    const k = rnd(3, 5);
+    for (let j = 0; j < k; j++){
+      let add = Math.random() < 0.6;
+      if (c >= N) add = false;
+      if (c <= 1) add = true;
+      if (add){ const v = pool.pop(); const ne = (end + 1) % N; if (ne < end) wrapped = true; end = ne; cells[end] = v; written.add(end); c++; adds++; ops.push(`Add ${v}`); }
+      else { front = (front + 1) % N; c--; rems++; ops.push('Remove one item'); }
+    }
+    if (adds >= 1 && rems >= 1 && (wrapped || Math.random() < 0.25)) return {kind: 'queue', N, init, f, e: (f + c0 - 1) % N, ops, fin: cells, front, end, count: c, written: [...written]};
+  }
+}
+function inQueue(q, i){ const d = (i - q.front + q.N) % q.N; return d < q.count; }
+function markQueue(q, vals, fp, ep, count){
+  const res = [];
+  res.push({ok: fp === q.front, t: 'Front of queue pointer', why: fp === q.front ? `at ${q.front}.` : `should be at ${q.front}: each removal moves it on one place${q.front < q.f ? ', wrapping from the last index to 0' : ''}.`});
+  res.push({ok: ep === q.end, t: 'End of queue pointer', why: ep === q.end ? `at ${q.end}.` : `should be at ${q.end}: each add moves it on one place${q.end < q.e ? ', wrapping from the last index to 0' : ''}.`});
+  let ok = true; const wrong = [];
+  for (let i = 0; i < q.N; i++){
+    const v = norm(vals[i]), want = norm(q.fin[i]);
+    const live = inQueue(q, i);
+    const fine = live ? v === want : (v === want || v === '');
+    if (!fine){ ok = false; wrong.push(i); }
+  }
+  res.push({ok, t: 'Data values', why: ok ? 'new items are in the right cells and the rest are unchanged.' : `check location${wrong.length > 1 ? 's' : ''} ${wrong.join(', ')}. New items go at the new end position, and removed items are not erased.`});
+  const cOk = String(count).trim() === String(q.count);
+  res.push({ok: cOk, t: 'Number of items', why: cOk ? `${q.count}.` : `should be ${q.count}: count from the front to the end${q.end < q.front ? ', wrapping round' : ''}.`});
+  return res;
+}
+const WORDS = ['Apple', 'Bread', 'Chard', 'Dates', 'Egg', 'Figs', 'Grape', 'Honey', 'Kale', 'Lime', 'Mango', 'Nuts', 'Olive', 'Pear', 'Rice', 'Salt', 'Tea', 'Yam'];
+function genLL(){
+  const N = 8, nl = rnd(4, 5);
+  const words = shuffle(WORDS).slice(0, nl).sort();
+  const idx = shuffle([1, 2, 3, 4, 5, 6, 7, 8]), L = idx.slice(0, nl), F = idx.slice(nl);
+  const data = {}, ptr = {};
+  L.forEach((ix, k) => { data[ix] = words[k]; ptr[ix] = k + 1 < L.length ? L[k + 1] : null; });
+  F.forEach((ix, k) => { data[ix] = 'F' + (k + 1); ptr[ix] = k + 1 < F.length ? F[k + 1] : null; });
+  const given = shuffle(L.slice(0, -1)).slice(0, 1);
+  return {kind: 'll', N, words, L, F, data, ptr, start: L[0], free: F[0], given};
+}
+const isNull = (v, N) => { const s = String(v ?? '').trim().toUpperCase(); if (['NULL', 'Ø', 'NIL', 'NONE', '∅'].includes(s)) return true; return /^-?\d+$/.test(s) && (+s < 1 || +s > N); };
+function markLL(q, start, free, p){
+  const res = [], eq = (v, w) => String(v ?? '').trim() === String(w);
+  res.push({ok: eq(start, q.start), t: 'Start pointer', why: eq(start, q.start) ? `is ${q.start}, the index of ${q.words[0]}.` : `should be ${q.start}, the index of the first item in order (${q.words[0]}).`});
+  const mid = q.L.slice(0, -1), okMid = mid.every(ix => eq(p[ix], q.ptr[ix]));
+  res.push({ok: okMid, t: 'Pointers along the list', why: okMid ? 'each node points to the index of the next item.' : 'should be: ' + mid.map(ix => `${q.data[ix]} (${ix}) → ${q.ptr[ix]}`).join(', ') + '.'});
+  const last = q.L[q.L.length - 1], okLast = isNull(p[last], q.N);
+  res.push({ok: okLast, t: 'Null at the end of the list', why: okLast ? `${q.data[last]} has a null pointer.` : `${q.data[last]} (index ${last}) is the last item, so its pointer must be null: 0, −1 or Ø.`});
+  const fm = q.F.slice(0, -1), okF = eq(free, q.free) && fm.every(ix => eq(p[ix], q.ptr[ix]));
+  res.push({ok: okF, t: 'Free list pointers', why: okF ? 'the free list is linked in order.' : `should be: Free_List_Pointer = ${q.free}; ${fm.map(ix => `${q.data[ix]} (${ix}) → ${q.ptr[ix]}`).join(', ')}.`});
+  const fl = q.F[q.F.length - 1], okFl = isNull(p[fl], q.N);
+  res.push({ok: okFl, t: 'Null at the end of the free list', why: okFl ? `${q.data[fl]} has a null pointer.` : `${q.data[fl]} (index ${fl}) is the last free node, so its pointer must be null.`});
+  return res;
+}
+/*END LOGIC*/
+
+/* ---------- drill UI ---------- */
+let drillKind = store.get('drill') || 'stack', Q = null;
+const chainHTML = (label, start, q, list) => `<div class="chain"><span class="plbl">${label}</span><span class="ar"></span>${list.map((ix, k) => `<span class="node"><b>${esc(q.data[ix])}</b><i>${k + 1 < list.length ? '' : 'Ø'}</i></span>${k + 1 < list.length ? '<span class="ar"></span>' : ''}`).join('')}</div>`;
+function newDrill(){
+  Q = drillKind === 'stack' ? genStack() : drillKind === 'queue' ? genQueue() : genLL();
+  drawDrill();
+}
+function drawDrill(){
+  const q = Q; let h = '';
+  if (q.kind === 'stack'){
+    const order = [...Array(q.N).keys()].reverse();
+    h += `<p class="qtext">A stack is stored in memory locations ${q.base} to ${q.base + q.N - 1}. It grows towards <b>${q.up ? 'higher' : 'lower'}</b> addresses, and <code>TopOfStack</code> points to the last item added. These operations are carried out in order:</p><div class="ops">${q.ops.map(o => `<span>${o}</span>`).join('')}</div><p class="qtext">Complete the diagram to show the stack and pointer <b>after</b> the operations. <span class="note" style="color:inherit">[${2 + (q.written.some(i => i < q.top) ? 1 : 0) + ([...Array(q.top).keys()].some(i => !q.written.includes(i)) ? 1 : 0)} marks]</span></p>`;
+    h += `<div class="grid2"><div><h4 style="color:inherit">Before</h4><table class="mem"><thead><tr><th>Location</th><th>Value</th><th>Pointer</th></tr></thead><tbody>${order.map(i => `<tr><td class="ix">${q.addr(i)}</td><td>${esc(q.init[i])}</td><td class="arrow">${i === q.initTop ? '← TopOfStack' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    h += `<div><h4 style="color:inherit">After: your answer</h4><table class="mem" id="ans"><thead><tr><th>Location</th><th>Value</th><th>TopOfStack</th></tr></thead><tbody>${order.map(i => `<tr data-i="${i}"><td class="ix">${q.addr(i)}</td><td><input type="text" data-v="${i}" maxlength="4" autocomplete="off" aria-label="Value at ${q.addr(i)}"></td><td class="p"><label class="ptr"><input type="radio" name="tos" value="${i}" aria-label="TopOfStack at ${q.addr(i)}"></label></td></tr>`).join('')}</tbody></table></div></div>`;
+  } else if (q.kind === 'queue'){
+    const ix = [...Array(q.N).keys()];
+    h += `<p class="qtext">A circular queue is stored in an array with indexes 0 to ${q.N - 1}. The front pointer points to the next item to be removed and the end pointer to the last item added. These operations are carried out in order:</p><div class="ops">${q.ops.map(o => `<span>${o}</span>`).join('')}</div><p class="qtext">Complete the diagram to show the queue and both pointers <b>after</b> the operations, and state how many items are now in the queue. <span class="note" style="color:inherit">[4 marks]</span></p>`;
+    h += `<div class="grid2"><div><h4 style="color:inherit">Before</h4><table class="mem"><thead><tr><th>Index</th><th>Data</th><th>Pointers</th></tr></thead><tbody>${ix.map(i => `<tr><td class="ix">${i}</td><td>${esc(q.init[i])}</td><td class="arrow">${[i === q.f ? '← Front' : '', i === q.e ? '← End' : ''].filter(Boolean).join(' ')}</td></tr>`).join('')}</tbody></table></div>`;
+    h += `<div><h4 style="color:inherit">After: your answer</h4><table class="mem" id="ans"><thead><tr><th>Index</th><th>Data</th><th>Front</th><th>End</th></tr></thead><tbody>${ix.map(i => `<tr data-i="${i}"><td class="ix">${i}</td><td><input type="text" data-v="${i}" maxlength="6" autocomplete="off" aria-label="Data at index ${i}"></td><td class="p"><label class="ptr"><input type="radio" name="fq" value="${i}" aria-label="Front pointer at ${i}"></label></td><td class="p"><label class="ptr"><input type="radio" name="eq" value="${i}" aria-label="End pointer at ${i}"></label></td></tr>`).join('')}</tbody></table><div class="vars"><label>Items in the queue<input type="text" id="qcount" inputmode="numeric" maxlength="3" autocomplete="off"></label></div></div></div>`;
+  } else {
+    h += `<p class="qtext">An ordered linked list and its free list are shown. They are stored in two 1D arrays, <code>Data</code> and <code>Pointer</code>, indexed 1 to 8, with two pointer variables. Complete the variables and the <code>Pointer</code> array. Use 0 for a null pointer. <span class="note" style="color:inherit">[5 marks]</span></p>`;
+    h += chainHTML('Start_Pointer', q.start, q, q.L) + chainHTML('Free_List_Pointer', q.free, q, q.F);
+    h += `<div class="grid2"><div><div class="vars"><label>Start_Pointer<input type="text" id="lstart" inputmode="numeric" maxlength="3" autocomplete="off"></label><label>Free_List_Pointer<input type="text" id="lfree" inputmode="numeric" maxlength="3" autocomplete="off"></label></div>`;
+    h += `<table class="mem" id="ans"><thead><tr><th>Index</th><th>Data</th><th>Pointer</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 7, 8].map(i => { const g = q.given.includes(i); return `<tr data-i="${i}"><td class="ix">${i}</td><td>${esc(q.data[i])}</td><td><input type="text" data-p="${i}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Pointer at index ${i}"${g ? ` value="${q.ptr[i]}" readonly class="given" title="Given"` : ''}></td></tr>`; }).join('')}</tbody></table></div>`;
+    h += `<div class="log"><b>How to read it</b><ol><li>The <b>index</b> of a node is where its data sits in the <code>Data</code> array.</li><li>Each pointer holds the <b>index</b> of the next node, not its data.</li><li>The list order comes from the pointers, not from the index order.</li><li>Free nodes are chained together the same way, ending in null.</li></ol><p class="note" style="margin:0">A dashed cell is given, as in the exam.</p></div></div>`;
+  }
+  h += `<div class="row"><button class="primary" id="dmark">Mark it</button><button id="dshow">Show the answer</button><button id="dnew">New question</button></div><div id="dres"></div>`;
+  $('drill').innerHTML = h;
+  for (const b of document.querySelectorAll('[data-drill]')) b.setAttribute('aria-pressed', b.dataset.drill === drillKind ? 'true' : 'false');
+}
+function readDrill(){
+  const vals = {}; for (const inp of $('drill').querySelectorAll('input[data-v]')) vals[+inp.dataset.v] = inp.value;
+  const r = n => { const x = $('drill').querySelector(`input[name=${n}]:checked`); return x ? +x.value : null; };
+  return {vals, r};
+}
+function solveText(q){
+  if (q.kind === 'stack'){
+    let t = q.initTop; const steps = [], mem = q.init.slice();
+    for (const o of q.ops){
+      if (o === 'POP'){ steps.push(`POP: ${mem[t]} is taken from ${q.addr(t)}; TopOfStack moves to ${q.addr(t - 1)}. ${mem[t]} stays in memory.`); t--; }
+      else { t++; const v = o.slice(5); steps.push(`${o}: TopOfStack moves to ${q.addr(t)}, then ${v} is stored there${mem[t] ? ` (overwriting the old ${mem[t]})` : ''}.`); mem[t] = v; }
+    }
+    return steps;
+  }
+  if (q.kind === 'queue'){
+    let f = q.f, e = q.e; const steps = [];
+    for (const o of q.ops){
+      if (o.startsWith('Add')){ const ne = (e + 1) % q.N; steps.push(`${o}: check not full; end pointer ${e} → ${ne}${ne < e ? ' (wraps round)' : ''}; store ${o.slice(4)} at ${ne}.`); e = ne; }
+      else { const nf = (f + 1) % q.N; steps.push(`Remove: check not empty; the item at ${f} is taken; front pointer ${f} → ${nf}${nf < f ? ' (wraps round)' : ''}. The old value stays in the array.`); f = nf; }
+    }
+    steps.push(`Items now: ${q.count}.`);
+    return steps;
+  }
+  return [`Start_Pointer = ${q.start} (${q.words[0]} is first in order).`, ...q.L.map((ix, k) => `${q.data[ix]} is at index ${ix}, so its pointer is ${k + 1 < q.L.length ? q.L[k + 1] + ' (' + q.data[q.L[k + 1]] + ')' : '0 (null: last item)'}.`), `Free_List_Pointer = ${q.free}; ` + q.F.map((ix, k) => `${q.data[ix]} (${ix}) → ${k + 1 < q.F.length ? q.F[k + 1] : '0'}`).join(', ') + '.'];
+}
+function fillAnswer(q){
+  const d = $('drill');
+  if (q.kind === 'll'){ $('lstart').value = q.start; $('lfree').value = q.free; for (const inp of d.querySelectorAll('input[data-p]')) inp.value = q.ptr[+inp.dataset.p] ?? 0; return; }
+  for (const inp of d.querySelectorAll('input[data-v]')) inp.value = q.fin[+inp.dataset.v] || '';
+  const set = (n, v) => { const x = d.querySelector(`input[name=${n}][value="${v}"]`); if (x) x.checked = true; };
+  if (q.kind === 'stack') set('tos', q.top); else { set('fq', q.front); set('eq', q.end); $('qcount').value = q.count; }
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-drill]'); if (!b) return; drillKind = b.dataset.drill; store.set('drill', drillKind); newDrill(); });
+$('drill').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'dnew') return newDrill();
+  if (b.id === 'dshow'){ fillAnswer(Q); $('dres').innerHTML = `<div class="log"><b>Working</b><ol>${solveText(Q).map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`; return; }
+  if (b.id === 'dmark'){
+    let res;
+    if (Q.kind === 'stack'){ const {vals, r} = readDrill(); res = markStack(Q, vals, r('tos')); }
+    else if (Q.kind === 'queue'){ const {vals, r} = readDrill(); res = markQueue(Q, vals, r('fq'), r('eq'), $('qcount').value); }
+    else { const p = {}; for (const inp of $('drill').querySelectorAll('input[data-p]')) p[+inp.dataset.p] = inp.value; res = markLL(Q, $('lstart').value, $('lfree').value, p); }
+    const scored = res.filter(m => !m.info), got = scored.filter(m => m.ok).length;
+    $('dres').innerHTML = `<p class="score">${got} / ${scored.length} marks</p>${markList(res)}`;
+    tally('drill-' + Q.kind + '-' + (Q.id || (Q.id = Date.now())), got, scored.length);
+  }
+});
+
+/* ---------- explain questions ---------- */
+const WQ = [
+  {id: 'llins', marks: 4, q: 'An ordered linked list holds Ant → Cow → Eel → Fox, and unused nodes are kept in a free list. Explain how a node holding Dog is added so that the list stays in alphabetical order.',
+   pts: [
+    ['Check that there is a free node (the free list is not empty).', /(check|ensure|make sure|if|test).{0,50}(free|space|available|full)|free (list|node).{0,40}(not empty|available|exists|is there)/i],
+    ['Search from the start pointer to find the insertion point (between Cow and Eel).', /(search|travers|find|follow|go through|compar|look).{0,70}(position|point|place|where|cow|eel|between)|insertion point/i],
+    ['Store Dog in the first node of the free list (the node the free pointer points to).', /dog.{0,70}free|free.{0,70}dog|(first|next) free node/i],
+    ['Set the new node\'s pointer to point to Eel (the node Cow used to point to).', /(dog|new node|its).{0,60}point.{0,30}eel/i],
+    ['Change Cow\'s pointer to point to the new Dog node.', /cow.{0,60}point.{0,40}(dog|new)/i],
+    ['Move the free-list pointer on to the next free node.', /free.{0,40}(pointer|list|start).{0,60}(next|move|updat|chang|point)/i]],
+   model: 'First check that the free list is not empty. Follow the pointers from the start pointer, comparing each item with Dog, to find where it belongs: after Cow and before Eel. Take the first node from the free list and store Dog in it, then move the free-list pointer on to the next free node. Set the new node\'s pointer to Eel, then change Cow\'s pointer to point to the Dog node.'},
+  {id: 'llimpl', marks: 4, q: 'A linked list is used to store up to 50 product names in order. Explain how the linked list can be implemented using arrays and variables.',
+   pts: [
+    ['Declare two 1D arrays (or one 1D array of a record type with a data field and a pointer field).', /two.{0,20}(1d |one.dimensional )?arrays?|record|type.{0,30}(field|data and pointer)|(data|name) array.{0,120}pointer array|pointer array.{0,120}(data|name) array/i],
+    ['One array holds the data (STRING) and the other holds the pointers (INTEGER).', /(array).{0,50}(string|names?|data).{0,120}(array).{0,50}(integer|pointers?)|(string).{0,80}(integer)/i],
+    ['Elements with the same index make up one node.', /same (index|position|element|location)|index.{0,40}(one|a|each) node/i],
+    ['An integer variable for the start pointer (index of the first node).', /start.{0,15}pointer|head pointer|startptr|start_pointer/i],
+    ['An integer variable for the free-list pointer (first unused node).', /free.{0,15}(list|pointer|ptr)|next free/i],
+    ['A value chosen to mean null (for example 0 or −1, outside the index range).', /null|-1|−1|ø|0 (means|for|to show)|out(side)? of (the )?range/i],
+    ['Routines (procedures) to add, delete and search, which use and update the pointers.', /(routine|procedure|function|module|subroutine).{0,60}(add|insert|delet|remov|search|find|travers)/i]],
+   model: 'Declare two 1D arrays of 50 elements: one of type STRING for the names and one of type INTEGER for the pointers; the elements at the same index form one node. (Or one array of a record type with a name field and a pointer field.) Declare an integer start pointer holding the index of the first node, and an integer free-list pointer holding the index of the first unused node. Choose a null value such as 0 or −1 that is outside the index range. At the start, link every node into the free list and set the start pointer to null. Write procedures to add, delete and search that follow and update the pointers.'},
+  {id: 'stimpl', marks: 5, q: 'A program needs a stack that can hold up to 20 STRING values. Explain how the stack can be implemented using an array.',
+   pts: [
+    ['Declare a 1D array of type STRING.', /array.{0,40}string|string.{0,40}array/i],
+    ['The array has 20 elements, matching the size of the stack.', /\b20\b|twenty|size of the stack/i],
+    ['Declare an integer variable for the top-of-stack pointer.', /top ?of ?stack|stack ?pointer|\btos\b|topofstack|top pointer|pointer.{0,20}top/i],
+    ['Declare a variable or constant for the maximum size (to test for full).', /(max|maximum|capacity|size).{0,30}(variable|constant|const)|constant.{0,30}(size|max)|(variable|constant).{0,30}(max|maximum|capacity|size)/i],
+    ['Use the pointer as the index into the array; each stack item is one element.', /(as|an|the) index|index (to|into|of) the array|stack\[|array\[|each (item|value).{0,30}(element|one)/i],
+    ['Initialise the pointer to show an empty stack (for example 0 or −1).', /initiali[sz]|(start|set).{0,40}(0|-1|−1|zero|empty)|empty.{0,30}(0|-1|−1|zero)/i],
+    ['Push: check the stack is not full, increment the pointer, store the value.', /push.{0,120}(full|check)|(full|check).{0,120}push/i],
+    ['Pop: check the stack is not empty, read the value, decrement the pointer.', /pop.{0,120}(empty|check)|(empty|check).{0,120}pop/i]],
+   model: 'Declare a 1D array of 20 elements of type STRING, one element per stack item, and a constant for the maximum size, 20. Declare an integer TopOfStack pointer and initialise it to 0 to show the stack is empty (with the array indexed 1 to 20). TopOfStack is used as the index into the array. Push checks that TopOfStack is less than 20 (not full), increments TopOfStack and stores the value at that index. Pop checks that TopOfStack is not 0 (not empty), reads the value at that index and decrements TopOfStack.'},
+  {id: 'qinit', marks: 5, q: 'A circular queue will hold up to 12 characters typed by a user, using an array. Describe the declaration and initialisation of the variables and data structures used to implement the queue.',
+   pts: [
+    ['Declare a 1D array with at least 12 elements…', /array.{0,50}(12|twelve)|(12|twelve).{0,40}(element|array|location)/i],
+    ['…of data type CHAR.', /\bchar/i],
+    ['Declare an integer front-of-queue pointer.', /front/i],
+    ['Declare an integer end-of-queue pointer.', /\b(end|rear|tail)|back pointer|eoq/i],
+    ['Initialise both pointers to show an empty queue.', /initiali[sz]|(set|start).{0,50}(front|end|pointer).{0,40}(0|-1|−1|1|zero|empty)/i],
+    ['Declare an integer for the number of items in the queue.', /(number|count|num|how many).{0,25}(item|in (the )?queue)|numitems|numberinqueue|counter/i],
+    ['Declare a variable or constant for the queue size, used to decide when to wrap round.', /(size|max|maximum|capacity).{0,40}(queue|12|wrap)|wrap/i],
+    ['Initialise the item count to 0 and the size to 12.', /(count|number|num|items).{0,40}(\b0\b|zero)|size.{0,30}12/i]],
+   model: 'Declare a 1D array of 12 elements of type CHAR. Declare integer variables FrontOfQueue and EndOfQueue, and NumberInQueue for how many items it holds. Declare a constant QueueSize = 12, used to check for a full queue and to wrap a pointer round from the last index to the first. Initialise the queue as empty: NumberInQueue = 0, FrontOfQueue = 0 and EndOfQueue = −1 (so the first add moves it to 0).'},
+  {id: 'qadd', marks: 4, q: 'A circular queue uses an array with locations 0 to 7. The front pointer is at 5 and the end pointer, which points to the last item added, is at 6. Describe how the items P and then Q are added.',
+   pts: [
+    ['Check that the queue is not full (before each add).', /(check|ensure|make sure|if|test).{0,50}(full|space|room)|not full/i],
+    ['The end pointer moves from 6 to 7 (is incremented).', /(end|eoq|rear).{0,50}(\b7\b|seven)|(increment|add(s|ed)? (1|one)|\+ ?1).{0,40}(end|eoq|pointer)/i],
+    ['P is stored in location 7.', /\bp\b.{0,50}(\b7\b|seven)|(\b7\b|seven).{0,50}\bp\b/i],
+    ['The end pointer wraps round from 7 back to 0 (not 8).', /(wrap|loop|goes? back|reset|round|circular).{0,60}(\b0\b|zero|start|beginning|first)|(end|eoq|pointer).{0,40}(\b0\b|zero)/i],
+    ['Q is stored in location 0.', /\bq\b.{0,50}(\b0\b|zero)|(\b0\b|zero).{0,50}\bq\b/i]],
+   model: 'Check that the queue is not full. Increment the end pointer from 6 to 7 and store P in location 7. Check again that the queue is not full. The end pointer is at the last location, so it wraps round to 0 instead of 8, and Q is stored in location 0.'},
+  {id: 'cmp', marks: 4, caps: {A: 2, D: 2}, q: 'An ordered list of stock codes could be stored in a 1D array or in a linked list. Codes are often inserted and deleted. Explain the advantages and the disadvantages of using the linked list. [2 marks each]',
+   pts: [
+    ['Advantage: only pointers change; no data has to be moved to keep the order.', /(only|just).{0,40}pointers?|no (need to )?(mov|shift)|without (mov|shift)|(data|items) (does not|doesn.t|do not|don.t) (need to )?(be )?(mov|shift)/i, 'A'],
+    ['Advantage: inserting or deleting in order is quicker or easier (an array must shuffle items along).', /(easier|quicker|faster|simpler|efficient|less work).{0,50}(insert|delet|add|remov)|(insert|delet|add|remov).{0,50}(easier|quicker|faster|simpler|efficient)|shuffl|shift(ing)? .{0,20}(along|up|down)/i, 'A'],
+    ['Disadvantage: extra memory is needed to store the pointers.', /(memory|storage|space).{0,50}pointers?|pointers?.{0,50}(memory|storage|space)/i, 'D'],
+    ['Disadvantage: more complex to set up and program.', /complex|harder to (program|implement|code|set|write)|more (code|difficult)|difficult to (program|implement|code)/i, 'D'],
+    ['Disadvantage: no direct access to an item; it must be found by following pointers from the start.', /travers|sequential|no (direct|random) access|follow.{0,30}(pointers?|from (the )?start)|binary search|cannot (jump|go straight)/i, 'D']],
+   model: 'Advantages: to keep the codes in order, only the pointers need to change, so no data is moved; with an array, every code after the insertion point would have to be shuffled along, so inserting and deleting is quicker and easier in the linked list. Disadvantages: extra memory is needed to store a pointer for every code, and the linked list is more complex to set up and program. An item cannot be accessed directly by its position: the list has to be followed from the start.'},
+  {id: 'other', marks: 3, caps: {N: 1, F: 2}, q: 'A stack is one example of an abstract data type (ADT). Identify one other ADT and describe its main features.',
+   pts: [
+    ['Names another ADT: a queue or a linked list.', /queue|linked ?list/i, 'N'],
+    ['Queue: items are added at the end and removed from the front (FIFO).', /fifo|first in.{0,5}first out|(added|add|join).{0,40}(end|back|rear).{0,80}(remov|leave|taken).{0,40}front/i, 'F'],
+    ['Queue: a front pointer and an end pointer; it may be circular so space is reused.', /front.{0,30}pointer|pointer.{0,30}(front|end|rear)|circular/i, 'F'],
+    ['Linked list: each node holds data and a pointer to the next node.', /node.{0,60}(data|item).{0,40}pointer|data and (a )?pointer/i, 'F'],
+    ['Linked list: a start pointer, a null pointer in the last node, and a free list of unused nodes.', /start pointer|null|free list/i, 'F'],
+    ['Linked list: items are added or removed by changing pointers, not by moving data.', /(chang|updat|alter).{0,30}pointers?.{0,40}(not|without).{0,20}(mov|shift)|only pointers/i, 'F']],
+   model: 'A queue. Items join at the end and leave from the front, so it is first in, first out (FIFO). It has a pointer to the front item and a pointer to the end item, and it is often circular so that freed locations are reused.'}
+];
+const W = store.get('written') || {};
+function wqHTML(w){
+  const s = W[w.id] || {};
+  return `<div class="wq" data-w="${w.id}"><div class="hd"><p style="margin:0">${esc(w.q)}</p><span class="mk">[${w.marks}]</span></div><textarea aria-label="Your answer" placeholder="Write your answer as you would in the exam…">${esc(s.a || '')}</textarea><div class="row"><button class="primary" data-act="mark">Mark my answer</button><button data-act="model">Show a full-mark answer</button></div><div class="res"></div></div>`;
+}
+function score(w, ticks){
+  if (!w.caps) return Math.min(ticks.filter(Boolean).length, w.marks);
+  const per = {}; w.pts.forEach((p, i) => { if (ticks[i]) per[p[2]] = (per[p[2]] || 0) + 1; });
+  return Math.min(w.marks, Object.entries(w.caps).reduce((a, [g, c]) => a + Math.min(c, per[g] || 0), 0));
+}
+const GN = {A: 'Advantage', D: 'Disadvantage', N: 'Name', F: 'Features'};
+function renderMarks(card, w, ticks, sugg){
+  const got = score(w, ticks);
+  const capNote = w.caps ? ` (${Object.entries(w.caps).map(([g, c]) => `max ${c} for ${GN[g].toLowerCase()}${c > 1 && g !== 'N' ? 's' : ''}`).join(', ')})` : '';
+  card.querySelector('.res').innerHTML = `<p class="wscore">${got} / ${w.marks} marks</p><p class="note">${w.pts.length} creditable points, maximum ${w.marks}${capNote}. Tick each point your answer clearly makes.</p><ul class="mp">${w.pts.map((p, i) => `<li><label><input type="checkbox" data-i="${i}"${ticks[i] ? ' checked' : ''}><span>${w.caps ? `<span class="grp">${GN[p[2]]}: </span>` : ''}${esc(p[0])}</span>${sugg[i] ? '<span class="sug">suggested</span>' : ''}</label></li>`).join('')}</ul>`;
+  tally('w-' + w.id, got, w.marks);
+}
+$('wqs').innerHTML = WQ.map(wqHTML).join('');
+$('wqs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const card = b.closest('.wq'), w = WQ.find(x => x.id === card.dataset.w), a = card.querySelector('textarea').value;
+  if (b.dataset.act === 'model'){ let m = card.querySelector('.model'); if (!m){ card.insertAdjacentHTML('beforeend', `<div class="model"><b>A full-mark answer:</b> ${esc(w.model)}</div>`); } return; }
+  if (!a.trim()){ card.querySelector('.res').innerHTML = '<p class="note">Write an answer first, even a rough one: that is the point of the practice.</p>'; return; }
+  const sugg = w.pts.map(p => p[1].test(a));
+  W[w.id] = {a, ticks: sugg.slice(), sugg}; store.set('written', W);
+  renderMarks(card, w, sugg, sugg);
+});
+$('wqs').addEventListener('change', e => {
+  const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
+  const card = cb.closest('.wq'), w = WQ.find(x => x.id === card.dataset.w), s = W[w.id];
+  s.ticks[+cb.dataset.i] = cb.checked; store.set('written', W);
+  renderMarks(card, w, s.ticks, s.sugg);
+});
+$('wqs').addEventListener('input', e => { const t = e.target.closest('textarea'); if (!t) return; const id = t.closest('.wq').dataset.w; W[id] = Object.assign(W[id] || {}, {a: t.value}); store.set('written', W); });
+for (const w of WQ){ const s = W[w.id]; if (s && s.ticks) renderMarks(document.querySelector(`.wq[data-w="${w.id}"]`), w, s.ticks, s.sugg || []); }
+
+/* ---------- complete the steps ---------- */
+const SETS = [
+  {id: 'pop', title: 'Pop from a stack', ctx: 'A stack uses the array Data[1:10]. TopOfStack points to the last item added, and BottomOfStack is 1. The function Pop() returns the top value, or an empty string if the stack is empty.',
+   steps: [
+    ['If ', ['the stack is empty (TopOfStack < BottomOfStack)', 'the stack is full (TopOfStack = 10)', 'TopOfStack = BottomOfStack'], ' then return ""', 'TopOfStack = BottomOfStack means one item is left, not none. The empty test is TopOfStack < BottomOfStack.'],
+    ['Otherwise, copy ', ['the element at index TopOfStack', 'the element at index BottomOfStack', 'the value of TopOfStack'], ' into a variable', 'The top item is the one at the TopOfStack index.'],
+    ['', ['Decrement', 'Increment', 'Reset'], ' TopOfStack', 'Popping moves the pointer down one place.'],
+    ['The value in the array is ', ['left where it is', 'deleted', 'moved down one place'], '', 'Only the pointer changes. The old value stays until a later push overwrites it.'],
+    ['Return ', ['the variable', 'TRUE', 'TopOfStack'], '', 'The function returns the value it copied.']]},
+  {id: 'enq', title: 'Add to a circular queue', ctx: 'A circular queue uses the array Q[0:7] with FrontOfQueue, EndOfQueue (the last item added) and NumItems. The function Enqueue(Item) returns TRUE if the item was added.',
+   steps: [
+    ['If ', ['NumItems = 8', 'NumItems = 0', 'EndOfQueue = 7'], ' then return FALSE', 'The queue is full when it holds 8 items. EndOfQueue = 7 is not full: it may have wrapped.'],
+    ['Otherwise, ', ['increment', 'decrement', 'reset to 0'], ' EndOfQueue', 'The end pointer moves forward to the next free location.'],
+    ['If EndOfQueue = ', ['8', '7', '0'], ' then set EndOfQueue to ', 'Index 8 does not exist, so the pointer has gone past the last location.'],
+    ['', ['0', '1', '7'], ' (it wraps round)', 'It goes back to the first index, 0.'],
+    ['Store Item in ', ['Q[EndOfQueue]', 'Q[FrontOfQueue]', 'Q[NumItems]'], '', 'New items go at the end of the queue.'],
+    ['', ['Increment NumItems', 'Decrement NumItems', 'Reset FrontOfQueue'], ' and return TRUE', 'One more item is now in the queue.']]},
+  {id: 'llsteps', title: 'Insert into a linked list using the free list', ctx: 'The list is Ant → Cow → Eel → Ø and the free list is F1 → F2 → F3 → Ø. A new node holding Bee is inserted between Ant and Cow.',
+   steps: [
+    ['Store Bee in ', ['F1', 'F2', 'Eel', 'Ant'], '', 'A new item always goes into the first node of the free list.'],
+    ['Set the pointer of this new node to point to ', ['Cow', 'Ant', 'F2', 'null'], '', 'Bee comes before Cow, so it points to Cow. This is done before Ant\'s pointer changes, or Cow would be lost.'],
+    ['Set the free-list pointer to point to ', ['F2', 'F1', 'Bee', 'null'], '', 'F1 is now in use, so the free list starts at the next free node.'],
+    ['Set the pointer of ', ['Ant', 'Cow', 'Eel', 'F1'], ' to point to ', 'The node before the insertion point now leads to the new node.'],
+    ['', ['Bee', 'Cow', 'F2', 'null'], '', 'Ant → Bee → Cow → Eel.']]}
+];
+const SS = store.get('steps') || {};
+const shuf = SETS.map(s => s.steps.map(st => shuffle(st[1].map((o, i) => [o, i]))));
+$('stepSets').innerHTML = SETS.map((s, si) => `<div class="sheet" data-s="${s.id}" style="margin-top:14px"><h3>${esc(s.title)} <span class="note" style="color:inherit;font:600 14px Inter">[${s.steps.length} marks]</span></h3><p>${esc(s.ctx)}</p><ol class="steps">${s.steps.map((st, i) => `<li>${esc(st[0])}<select data-i="${i}" aria-label="Step ${i + 1} gap"><option value="">choose…</option>${shuf[si][i].map(([o, k]) => `<option value="${k}"${SS[s.id] && SS[s.id][i] === String(k) ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>${esc(st[2])}<span class="why" hidden></span></li>`).join('')}</ol><div class="row"><button class="primary" data-act="check">Check</button><button data-act="clear">Clear</button><span class="wscore"></span></div></div>`).join('');
+$('stepSets').addEventListener('change', e => { const sel = e.target.closest('select'); if (!sel) return; const id = sel.closest('[data-s]').dataset.s; SS[id] = SS[id] || {}; SS[id][sel.dataset.i] = sel.value; store.set('steps', SS); sel.className = ''; });
+$('stepSets').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const box = b.closest('[data-s]'), set = SETS.find(s => s.id === box.dataset.s);
+  if (b.dataset.act === 'clear'){ for (const sel of box.querySelectorAll('select')){ sel.value = ''; sel.className = ''; } for (const w of box.querySelectorAll('.why')) w.hidden = true; box.querySelector('.wscore').textContent = ''; SS[set.id] = {}; store.set('steps', SS); return; }
+  let got = 0;
+  box.querySelectorAll('select').forEach(sel => {
+    const i = +sel.dataset.i, ok = sel.value === '0';
+    if (ok) got++;
+    sel.className = ok ? 'ok' : 'bad';
+    const why = sel.parentElement.querySelector('.why'); why.hidden = false;
+    why.textContent = (ok ? '✓ ' : `✗ Answer: ${set.steps[i][1][0]}. `) + set.steps[i][3];
+  });
+  box.querySelector('.wscore').textContent = `${got} / ${set.steps.length}`;
+  tally('s-' + set.id, got, set.steps.length);
+});
+
+/* ---------- quick facts ---------- */
+const FACTS = [
+  ['What is the name of the pointer that shows where a linked list begins?', /^(the )?(start|head)( pointer)?$/i, 'Start pointer (also called the head pointer).'],
+  ['What value goes in the pointer of the last node of a linked list?', /null|^ø$|^∅$|^-1$|^−1$|^0$|^nil$/i, 'A null pointer (shown as Ø, 0 or −1).'],
+  ['What does a null pointer tell you?', /(no|end).{0,25}(more|further|next|other|nodes?|items?|list)|last (node|item)|nothing (after|follows|next)/i, 'There are no further nodes: this is the end of the list.'],
+  ['On which principle does a queue work?', /fifo|first.{0,4}in.{0,4}first.{0,4}out/i, 'FIFO: first in, first out.'],
+  ['On which principle does a stack work?', /lifo|last.{0,4}in.{0,4}first.{0,4}out|filo|first.{0,4}in.{0,4}last.{0,4}out/i, 'LIFO: last in, first out.'],
+  ['In a circular queue where the end pointer points to the last item added, the front and end pointers are equal. How many items are in the queue?', /^(1|one)( item)?$|one item|only one/i, 'One item. An empty queue is detected with a counter, not by the pointers being equal.'],
+  ['Apart from the number of elements, what must be known before an array can be declared?', /(data ?)?type/i, 'The data type of the items it will hold.'],
+  ['A stack holds 6 items. What is the most POP operations that can be done in a row before an error?', /^(6|six)$/i, '6: one for each item; the 7th pop would find the stack empty.'],
+  ['A circular queue has 10 locations (0 to 9). The front pointer is 7 and the end pointer is 2. How many items does it hold?', /^(6|six)$/i, '6: locations 7, 8, 9, 0, 1 and 2.'],
+  ['In a stack, which value has been stored for the longest time?', /bottom|first (item|value|one)? ?(pushed|added|in)|base/i, 'The value at the bottom of the stack: it was pushed first.']
+];
+const FS = store.get('facts') || {};
+$('factList').innerHTML = FACTS.map((f, i) => `<li><p>${esc(f[0])}</p><input type="text" data-f="${i}" value="${esc(FS[i] || '')}" autocomplete="off" aria-label="Answer ${i + 1}"><p class="ans" hidden></p></li>`).join('');
+$('factList').addEventListener('input', e => { const inp = e.target.closest('input'); if (!inp) return; FS[inp.dataset.f] = inp.value; store.set('facts', FS); inp.className = ''; });
+$('factCheck').onclick = () => {
+  let got = 0;
+  for (const inp of $('factList').querySelectorAll('input')){
+    const f = FACTS[+inp.dataset.f], v = inp.value.trim(), ok = v !== '' && f[1].test(v);
+    if (ok) got++;
+    inp.className = ok ? 'ok' : 'bad';
+    const a = inp.parentElement.querySelector('.ans'); a.hidden = false; a.textContent = (ok ? '✓ ' : '✗ ') + f[2];
+  }
+  $('factScore').textContent = `${got} / ${FACTS.length}`;
+  tally('facts', got, FACTS.length);
+};
+$('factClear').onclick = () => { for (const inp of $('factList').querySelectorAll('input')){ inp.value = ''; inp.className = ''; inp.parentElement.querySelector('.ans').hidden = true; } for (const k in FS) delete FS[k]; store.set('facts', FS); $('factScore').textContent = ''; };
+
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || !inFrame) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+newDrill();
+}
+</script>
+</body>
+</html>

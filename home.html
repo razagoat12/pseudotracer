@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9618 Computer Science</title>
+<meta name="claude:search" content="Home page of a free study site for AS and A Level Computer Science (9618). It links to a pseudocode tracer, stacks and queues with pointers, mark-scheme practice for stacks, queues and linked lists, the CPU fetch-execute cycle, a logic gate circuit builder, an array exam question guide, an arrays and bubble sort guide, and a rapid revision guide, and shows a small trace table filling itself in.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE a friendly front door: says what each tool is for in exam words, then gets out of the way
+   IDEA the site's promise shown working: a trace table that fills itself in
+   PICTURE mint panel with a 7-line loop, the running line marked, variable boxes and output updating
+   COLOUR white ground, black ink, one mint field; night black with mint as ink (same as every tool)
+   TYPE Space Grotesk 700 for titles, Inter for text, JetBrains Mono for code
+   LAYOUT hero split text | live trace; then eight tool cards; then three how-to steps; small footer */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f5f5f3,#151515);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--str:light-dark(#2e6b47,#8fe0b0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(34px,5vw,54px)/1.04 "Space Grotesk",Inter,sans-serif;letter-spacing:-.025em;margin:0}
+h2{font:700 clamp(24px,2.8vw,32px)/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+h3{font:700 20px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}
+p{margin:10px 0;max-width:62ch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.lede{font-size:18px;color:var(--mute)}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+button{font:inherit;color:inherit;min-height:46px;padding:0 18px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-weight:600;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--str);outline-offset:2px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px;font-size:14px;color:var(--mute);list-style:none;padding:0}
+.facts li::before{content:"✓ ";color:var(--str);font-weight:700}
+/* live trace */
+.live{background:var(--field);color:var(--fink);border-radius:18px;padding:clamp(14px,2.2vw,24px)}
+.live .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-weight:600;font-size:14px}
+.live .top button{min-height:36px;padding:0 12px;font-size:14px;background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.pane{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ol.code{list-style:none;margin:0;padding:8px 0;background:var(--cell);color:var(--ink);border-radius:12px;font:14px/1.85 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+ol.code li{white-space:pre;padding:0 12px 0 8px;border-left:4px solid transparent;display:flex;gap:10px}
+ol.code li i{font-style:normal;color:var(--mute);width:1.2em;text-align:right;flex:none}
+ol.code li.on{background:var(--cur);border-left-color:var(--ink)}
+.k{font-weight:700}
+.vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.v{background:var(--cell);color:var(--ink);border:2px solid transparent;border-radius:10px;padding:6px 10px}
+.v span{display:block;font-size:12px;color:var(--mute)}
+.v b{font:700 24px/1.2 "Space Grotesk",Inter,sans-serif}
+.v.chg{border-color:var(--ink)}
+.v b{min-height:1.2em;display:block}
+.say{margin:10px 0 0;font-size:14.5px;min-height:3em;max-width:none}
+/* tools */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:18px}
+.card{border:1.5px solid var(--rule);border-radius:14px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.card:hover{border-color:var(--ink)}
+.card p{margin:0;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--cur)}
+.card button{margin-top:auto;align-self:flex-start}
+.card .ex{font-size:14px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:16px;counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;background:var(--soft);border-radius:14px;padding:14px 16px 14px 58px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 15px "Space Grotesk",Inter,sans-serif}
+.steps b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
+footer{color:var(--mute);font-size:14px;border-top:1.5px solid var(--rule)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:460px){.vars{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap hero">
+  <div>
+    <h1>9618 Computer Science, one step at a time</h1>
+    <p class="lede">Free interactive tools for AS and A Level Computer Science (9618). Trace pseudocode line by line, move stack and queue pointers, watch the fetch-execute cycle, build logic circuits, and revise the topics that come up again and again in exams.</p>
+    <div class="go">
+      <button class="primary" data-open="tracer">Open the pseudocode tracer</button>
+      <button data-open="revision">Rapid revision</button>
+    </div>
+    <ul class="facts"><li>Nothing to install or sign up for</li><li>Works on phones</li><li>Pseudocode in the exam style</li></ul>
+  </div>
+  <div class="live" aria-label="Example: a trace table filling itself in">
+    <div class="top"><span>A trace table that fills itself in</span><button id="pp" aria-label="Pause">Pause</button></div>
+    <div class="pane">
+      <ol class="code" id="code"></ol>
+      <div class="vars">
+        <div class="v" id="vNum"><span>Num</span><b>–</b></div>
+        <div class="v" id="vTotal"><span>Total</span><b>–</b></div>
+        <div class="v" id="vCond"><span>Num &gt; 0</span><b>–</b></div>
+        <div class="v out" id="vOut"><span>OUTPUT</span><b></b></div>
+      </div>
+    </div>
+    <p class="say" id="say" aria-live="polite"></p>
+  </div>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Eight tools, one for each tricky part of the course</h2>
+  <p style="color:var(--mute)">Syllabus section numbers are shown on each card so you can match them to your notes.</p>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>How to use it</h2>
+  <ol class="steps">
+    <li><b>Pick a tool</b>Use the tabs at the top. Each tool opens on a worked example straight away.</li>
+    <li><b>Change something</b>Edit the code, the numbers or the input, and the working updates. Make a mistake on purpose to see what the error looks like.</li>
+    <li><b>Trace it on paper first</b>Write your own trace table, then step through to check every row. That is exactly the skill Paper 2 tests.</li>
+  </ol>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <p style="max-width:none">An independent study site for the AS and A Level Computer Science syllabus (9618). It is not produced or endorsed by the exam board. Everything runs inside this page: nothing is downloaded or sent anywhere.</p>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const inFrame = window.parent !== window;
+const open = (v, preset) => { if (inFrame) window.parent.postMessage(preset ? {open: v, preset} : {open: v}, '*'); else location.href = 'index.html#' + v; };
+
+const TOOLS = [
+  ['tracer', 'Pseudocode tracer', ['9.2 Algorithms', '10.2 Arrays', '11 Programming'], 'Run any 9618 pseudocode and step forwards and back. Every variable, array and OUTPUT line updates as you go, and errors are explained in plain words.', '27 ready-made programs: searches, sorts, stacks, queues, linked lists, CASE, functions, strings.'],
+  ['stacks-queues', 'Stacks and queues', ['10.4 Abstract data types'], 'Push, pop, enqueue and dequeue on an array and watch the top, front and rear pointers move. The code is shown in pseudocode and Python.', 'Try popping an empty stack or adding to a full queue.'],
+  ['cpu-cycle', 'CPU and fetch-execute cycle', ['4.1 CPU architecture'], 'Step a program through the processor and watch PC, MAR, MDR, CIR and ACC change in register transfer notation, then see how an interrupt is handled.', 'Also: Von Neumann model, buses, cache, clock speed and cores.'],
+  ['adt', 'ADT exam practice', ['10.4 Stacks, queues, linked lists'], 'What twelve recent Paper 2 questions asked and how their marks were given, then new questions marked the same way, with the reason for every lost mark.', 'Endless stack, queue and linked list diagram drills, explain questions with a mark point checklist, and complete-the-steps algorithms.'],
+  ['arrayq', 'Array question guide', ['9.2 Algorithms', '10.1 Records', '10.2 Arrays'], 'The eight shapes the written array questions take, from declaring a 2D array to records, random picks and insertion sort, each with a method, a practice question and a model answer.', 'Every model answer runs in the pseudocode tracer, and declarations are checked mark by mark.'],
+  ['gates', 'Logic gate builder', ['3.2 Logic gates and circuits'], 'Drop AND, OR, NOT, NAND, NOR and XOR gates on a board, wire them up and flip the input switches. Wires carrying 1 light up, and the expression and truth table update as you build.', 'Type an expression to build its circuit, or hide the truth table outputs to practise.'],
+  ['arrays', 'Arrays and bubble sort', ['9.2 Algorithms', '10.2 Arrays'], 'A six-step method for the hard array questions, eight patterns, and a bubble sort lab where you can switch on the classic mistakes and watch them go wrong.', 'Worked questions and a practice set you can mark yourself.'],
+  ['revision', 'Rapid revision', ['3.2 Logic gates', '4.2 Assembly', '4.3 Bit manipulation', '10.4 Linked lists', '12 Software development'], 'Seven topics, each as key points, a live worked example and the exam trap: trace tables, shifts and masks, logic gates, structure charts, functions, linked lists and the life cycle.', 'Includes a truth table builder and a linked list pointer lab.']
+];
+$('cards').innerHTML = TOOLS.map(([k, t, tags, d, ex]) => `<article class="card"><h3>${esc(t)}</h3><div class="tags">${tags.map(x => `<span>${esc(x)}</span>`).join('')}</div><p>${esc(d)}</p><p class="ex">${esc(ex)}</p><button data-open="${k}">Open ${esc(/^.[a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t)}</button></article>`).join('');
+document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) open(b.dataset.open); });
+
+/* the little trace */
+const CODE = ['<span class="k">DECLARE</span> Num, Total : <span class="k">INTEGER</span>', 'Num ← 5', 'Total ← 0', '<span class="k">WHILE</span> Num &gt; 0', '   Total ← Total + Num', '   Num ← Num - 2', '<span class="k">ENDWHILE</span>', '<span class="k">OUTPUT</span> Total'];
+$('code').innerHTML = CODE.map((c, i) => `<li><i>${i + 1}</i><span>${c}</span></li>`).join('');
+const S = [{l: 1, say: 'DECLARE sets up two INTEGER variables.'}, {l: 2, Num: 5, say: 'Num is given 5.'}, {l: 3, Total: 0, say: 'Total starts at 0.'}];
+let Num = 5, Total = 0;
+for (;;){
+  const c = Num > 0;
+  S.push({l: 4, c, say: `Is Num > 0? ${Num} > 0 is ${c ? 'TRUE, so the loop body runs' : 'FALSE, so the loop ends'}.`});
+  if (!c) break;
+  Total += Num; S.push({l: 5, Total, say: `Total becomes ${Total - Num} + ${Num} = ${Total}.`});
+  Num -= 2; S.push({l: 6, Num, say: `Num goes down by 2 to ${Num}.`});
+}
+S.push({l: 8, out: Total, say: `The loop has finished, so OUTPUT shows ${Total}. That is one trace table, row by row.`});
+let i = -1, timer = null, st = {};
+function show(n){
+  i = n; st = {Num: '–', Total: '–', c: '–', out: ''};
+  for (let j = 0; j <= i; j++){ const s = S[j]; if ('Num' in s) st.Num = s.Num; if ('Total' in s) st.Total = s.Total; if ('c' in s) st.c = s.c ? 'TRUE' : 'FALSE'; if ('out' in s) st.out = s.out; }
+  const s = S[i];
+  [...$('code').children].forEach((li, j) => li.classList.toggle('on', j + 1 === s.l));
+  const set = (id, v, chg) => { $(id).querySelector('b').textContent = v; $(id).classList.toggle('chg', chg); };
+  set('vNum', st.Num, 'Num' in s); set('vTotal', st.Total, 'Total' in s); set('vCond', st.c, 'c' in s); set('vOut', st.out, 'out' in s);
+  $('say').textContent = s.say;
+}
+const tick = () => show(i + 1 >= S.length ? 0 : i + 1);
+const play = () => { timer = setInterval(tick, 1500); $('pp').textContent = 'Pause'; $('pp').setAttribute('aria-label', 'Pause'); };
+const pause = () => { clearInterval(timer); timer = null; $('pp').textContent = 'Play'; $('pp').setAttribute('aria-label', 'Play'); };
+$('pp').onclick = () => timer ? pause() : play();
+if (matchMedia('(prefers-reduced-motion: reduce)').matches){ show(S.length - 1); pause(); }
+else { show(0); play(); }
+
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || !inFrame) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+}
+</script>
+</body>
+</html>

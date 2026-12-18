@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rapid revision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE a revision card deck: two points, one worked example, one trap, nothing else
+   IDEA every worked example is something you can poke: shift the bits, flip the mask, step the pointers
+   PICTURE rows of bit boxes on mint, new bits filled, lost bits struck through beside the byte
+   COLOUR white ground, black ink, mint #b8f5d0 for live tools; red only for traps and lost bits
+   TYPE Space Grotesk 700 for headings and values, Inter for prose, JetBrains Mono for code and bits
+   LAYOUT seven topic sections in one column, each: points, example or tool, trap */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f5f5f3,#151515);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--chg:light-dark(#0a0a0a,#b8f5d0);--err:light-dark(#b3261e,#ff8a80);--errbg:light-dark(#fdf1f0,#2a1513);--kw:light-dark(#0a0a0a,#fff);--str:light-dark(#2e6b47,#8fe0b0);--com:light-dark(#7a7a7a,#808080);--new:light-dark(#2e6b47,#8fe0b0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+header{padding-top:clamp(20px,3vw,36px);padding-bottom:8px}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.lede{margin:10px 0 0;color:var(--mute);max-width:68ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;border:1.5px solid var(--rule);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
+.toc a:hover{border-color:var(--ink)}
+section{padding-top:36px}
+section>h2{font:700 clamp(23px,2.6vw,30px)/1.15 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px;border-top:3px solid var(--ink);padding-top:12px;display:flex;gap:12px;align-items:baseline}
+section>h2 .no{font-size:.62em;color:var(--mute);font-weight:500;flex:none}
+h3{font:700 19px/1.25 "Space Grotesk",Inter,sans-serif;margin:28px 0 6px}
+h4{font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
+p,li{max-width:74ch}
+p{margin:8px 0}
+ol,ul{padding-left:1.3em;margin:8px 0}
+li{margin:4px 0}
+code{font:500 .9em "JetBrains Mono",ui-monospace,monospace;background:var(--soft);border-radius:4px;padding:1px 5px;white-space:nowrap}
+pre.ps{font:14px/1.65 "JetBrains Mono",ui-monospace,Consolas,monospace;background:var(--soft);border-radius:10px;padding:12px 16px;margin:10px 0;overflow-x:auto}
+pre.ps code{background:none;padding:0;white-space:pre;font:inherit}
+.k{font-weight:600;color:var(--kw)}.s{color:var(--str)}.c{color:var(--com);font-style:italic}.n{color:var(--str)}
+.points{list-style:none;padding:0;display:grid;gap:8px;counter-reset:p;margin:10px 0}
+.points li{counter-increment:p;position:relative;padding-left:40px;max-width:80ch}
+.points li::before{content:counter(p);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px "Space Grotesk",Inter,sans-serif}
+.tw{overflow-x:auto;margin:10px 0;border:1.5px solid var(--rule);border-radius:10px}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th{font:600 13px Inter,sans-serif;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1.5px solid var(--rule);background:var(--soft);white-space:nowrap}
+table.t td{padding:7px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+table.t .num{text-align:right;font-variant-numeric:tabular-nums}
+table.t .m{font-family:"JetBrains Mono",monospace;font-size:14px;white-space:nowrap}
+table.t td.ch{background:var(--cur);font-weight:700}
+table.t tr.cur td{background:var(--cur)}
+table.t.tt td,table.t.tt th{text-align:center}
+table.t.tt td.out{font-weight:700}
+table.t.tt th.out{color:var(--ink)}
+.trap{border:1.5px solid var(--err);background:var(--errbg);border-radius:10px;padding:10px 14px;margin:16px 0 4px;max-width:80ch}
+.trap>b:first-child{color:var(--err);font:700 12.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.note{border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px;margin:12px 0;max-width:80ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.card{border:1.5px solid var(--rule);border-radius:12px;padding:10px 14px 12px}
+.card h3{margin:2px 0 4px;font-size:18px}
+.card p{font-size:14.5px;margin:6px 0 0}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--chg);outline-offset:2px}
+select,input[type=text],input[type=number]{min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px;max-width:100%}
+.totrace{display:inline-flex;align-items:center;gap:8px;margin:6px 8px 6px 0;font-size:15px}
+.totrace svg{width:14px;height:14px;fill:currentColor}
+/* live tools */
+.tool{background:var(--field);color:var(--fink);border-radius:16px;padding:clamp(14px,2vw,22px);margin:14px 0}
+.tool h3{margin:0 0 4px}
+.tool p{max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600}
+.ctl label.inl{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.tool input,.tool select,.tool button{background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.tool button.primary{background:var(--ink);color:var(--bg)}
+.tool .tw{background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.tool .tw th{background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:36px;padding:0 12px;font-weight:500;font-size:14px;border-radius:999px}
+.panel{background:var(--cell);color:var(--ink);border-radius:12px;padding:12px 14px;margin-top:10px}
+.say{margin:10px 0 0;font-size:15.5px}
+.say b{font-family:"Space Grotesk",Inter,sans-serif}
+.bad{color:var(--err);font-weight:600}
+/* bits */
+.byte{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:6px 0}
+.byte .lbl{width:5.2em;flex:none;font-size:13px;color:var(--mute);text-align:right;padding-right:6px}
+.byte .val{margin-left:10px;font:600 14px "JetBrains Mono",monospace;white-space:nowrap}
+.bit{width:30px;height:36px;flex:none;display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:5px;font:700 16px "JetBrains Mono",monospace;background:var(--cell);color:var(--ink);padding:0;min-height:0}
+.bit.gap{margin-right:8px}
+.bit.in{background:var(--cur);border-color:var(--new);color:var(--new)}
+.bit.sign{box-shadow:inset 0 -4px 0 var(--ink)}
+.bit.lost{border-style:dashed;border-color:var(--err);color:var(--err);text-decoration:line-through;background:transparent}
+.bit.cy{border-radius:50%}
+.bit.ghost{visibility:hidden}
+.bit.flip{background:var(--ink);color:var(--bg)}
+button.bit:hover{background:color-mix(in srgb,var(--ink) 12%,var(--cell))}
+.ix{display:flex;gap:4px;font-size:13px;margin-left:calc(5.2em + 4px)}
+.ix span{width:30px;flex:none;text-align:center;font-size:11px;color:var(--mute)}
+.ix span.gap{margin-right:8px}
+.bitscroll{overflow-x:auto;padding-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:16px;border:1.5px solid var(--ink);border-radius:3px;display:inline-block;background:var(--cell)}
+.legend i.in{background:var(--cur);border-color:var(--new)}
+.legend i.lost{border-style:dashed;border-color:var(--err)}
+.legend i.sign{box-shadow:inset 0 -4px 0 var(--ink)}
+/* gates */
+.gate svg{width:100%;max-width:230px;height:auto;display:block;margin:4px 0}
+svg .w{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+svg .bd{fill:var(--bg);stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+svg text{fill:var(--ink);font:600 14px "JetBrains Mono",monospace}
+svg text.g{font:600 12px Inter,sans-serif;fill:var(--mute)}
+svg text.p{fill:var(--str)}
+.gate table.t{font-size:14px}
+.gate table.t td,.gate table.t th{padding:3px 8px}
+.svgwrap{overflow-x:auto;margin:10px 0}
+.svgwrap svg{display:block;min-width:min(100%,520px);width:100%;max-width:760px;height:auto}
+.svgwrap.small svg{min-width:0;max-width:420px}
+/* code with line highlight */
+.lcode{list-style:none;margin:0;padding:8px 0;background:var(--cell);color:var(--ink);border-radius:12px;font:14px/1.75 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+.lcode li{margin:0;max-width:none;white-space:pre;padding:0 14px;border-left:4px solid transparent}
+.lcode li.cur{background:var(--cur);border-left-color:var(--ink)}
+/* linked list */
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:8px 0}
+.node{display:inline-flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden;font:600 14px "JetBrains Mono",monospace;background:var(--cell);color:var(--ink)}
+.node b{padding:6px 10px;font-weight:600}
+.node i{padding:6px 8px;border-left:2px solid var(--ink);font-style:normal;color:var(--mute);font-size:12.5px}
+.node.cur{background:var(--cur)}
+.arrow{width:26px;height:2px;background:var(--ink);position:relative;margin:0 4px 0 2px}
+.arrow::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:8px solid var(--ink);border-right:0}
+.null{font:600 14px "JetBrains Mono",monospace;padding:0 6px}
+.startlbl{font:700 13px Inter,sans-serif;margin-right:4px}
+.outbox{font:600 15px "JetBrains Mono",monospace;background:var(--soft);border-radius:8px;padding:8px 12px;margin-top:8px;min-height:2.6em;white-space:pre-wrap}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.flow span.st{background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;font:700 15px "Space Grotesk",Inter,sans-serif}
+.flow span.ar{font-weight:700}
+.badge{display:inline-block;border-radius:999px;padding:2px 12px;font:700 14px Inter,sans-serif;border:1.5px solid var(--ink)}
+.badge.ok{background:var(--cur)}
+.badge.no{border-color:var(--err);color:var(--err)}
+.quiz{list-style:none;padding:0;margin:8px 0}
+.quiz li{border:1.5px solid var(--rule);border-radius:10px;padding:10px 14px;margin:8px 0;max-width:none}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quiz .opts button{min-height:38px;font-weight:500}
+.quiz .opts button.right{background:var(--cur);border-color:var(--ink)}
+.quiz .opts button.wrong{border-color:var(--err);color:var(--err)}
+.quiz .fb{font-size:14.5px;margin:6px 0 0}
+.strbox{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.strbox div{display:flex;flex-direction:column;align-items:center;width:34px}
+.strbox span{font-size:11px;color:var(--mute)}
+.strbox b{width:100%;text-align:center;border:1.5px solid var(--ink);border-radius:5px;padding:5px 0;font:700 16px "JetBrains Mono",monospace;background:var(--cell);min-height:34px}
+.strbox div.sel b{background:var(--ink);color:var(--bg)}
+footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
+@media(max-width:480px){.tool{padding:12px}.panel{padding:10px}.bit{width:24px;height:30px;font-size:14px}.ix span{width:24px}.byte .lbl{width:3.4em;padding-right:2px;font-size:12px;line-height:1.2}.ix{margin-left:calc(3.4em + 4px);font-size:12px}.bit.gap,.ix span.gap{margin-right:4px}.ctl label{flex:1 1 40%}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Rapid revision</h1>
+  <p class="lede">Seven 9618 topics, each as two points, a worked example and the exam trap. The worked examples are live: change the number, the mask, the expression or the list, and the page redoes the working.</p>
+  <ul class="toc" aria-label="On this page">
+    <li><a href="#trace">Trace tables</a></li>
+    <li><a href="#bits">Bit operations</a></li>
+    <li><a href="#gates">Logic gates</a></li>
+    <li><a href="#charts">Structure charts</a></li>
+    <li><a href="#functions">Functions</a></li>
+    <li><a href="#linked">Linked lists</a></li>
+    <li><a href="#sdlc">SDLC</a></li>
+  </ul>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<!-- ============ TRACE TABLES ============ -->
+<section id="trace">
+  <h2><span class="no">1</span>Trace tables</h2>
+  <h3>One column per variable</h3>
+  <ol class="points">
+    <li>Make a column for <b>every variable</b>, plus one for any <b>condition</b> and one for <b>OUTPUT</b>.</li>
+    <li>Add a new row <b>each time a value changes</b>. Fill in only the cell that changed and leave the rest blank.</li>
+  </ol>
+  <div class="two">
+    <div>
+<pre class="ps">Num ← 5
+Total ← 0
+WHILE Num > 0
+   Total ← Total + Num
+   Num ← Num - 2
+ENDWHILE
+OUTPUT Total</pre>
+      <p style="font-size:14.5px;color:var(--mute)">In the exam the Statement column is not given; it is here to show which line made each row.</p>
+      <button class="totrace" data-preset="rv-numloop">Run in the pseudocode tracer</button>
+    </div>
+    <div>
+      <div class="tw"><table class="t" id="numtab">
+        <thead><tr><th>Statement run</th><th class="num">Num</th><th class="num">Total</th><th>Num &gt; 0</th><th class="num">OUTPUT</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <button id="numnext" class="primary">Reveal next row</button> <button id="numall">Show all</button> <button id="numreset">Hide all</button>
+    </div>
+  </div>
+  <p class="trap"><b>Exam trap</b> Do the <b>last loop test</b> too: <code>Num &gt; 0</code> is checked once more and is FALSE, and that row earns a mark. OUTPUT only happens after the loop ends, so the answer is 9, not 5 or 8.</p>
+
+  <h3>Loops with DIV and MOD: one pass at a time</h3>
+  <ol class="points">
+    <li><code>MOD 10</code> gives the last digit. <code>DIV 10</code> removes it. Together they take a number apart digit by digit.</li>
+    <li>After every pass, write down <b>all</b> the variables that changed. The condition is tested against the <b>new</b> value.</li>
+  </ol>
+  <div class="two">
+    <div>
+<pre class="ps">Number ← 4721
+Sum ← 0
+WHILE Number > 0
+   Digit ← Number MOD 10
+   Sum ← Sum + Digit
+   Number ← Number DIV 10
+ENDWHILE
+OUTPUT Sum</pre>
+      <p class="note"><b>Quick facts:</b> 4721 MOD 10 = 1 (the remainder is the last digit). 4721 DIV 10 = 472 (the whole-number quotient: last digit chopped off).</p>
+      <button class="totrace" data-preset="rv-digits">Run in the pseudocode tracer</button>
+    </div>
+    <div class="tool" style="margin:0">
+      <div class="ctl"><label>Starting Number<input type="number" id="dnum" value="4721" min="0" max="999999999"></label></div>
+      <div class="tw"><table class="t" id="dtab"><thead><tr><th class="num">Number</th><th class="num">Digit</th><th class="num">Sum</th><th class="num">OUTPUT</th></tr></thead><tbody></tbody></table></div>
+      <p class="say" style="font-size:14px">Row 1 is the starting values. Each later row is the values after one pass.</p>
+    </div>
+  </div>
+  <p class="trap"><b>Exam trap</b> Number finishes at <b>0</b>, not at the last digit. The loop stops because <code>Number &gt; 0</code> is FALSE, not because there are no digits left to read.</p>
+
+  <h3>Tracing assembly: one row per instruction</h3>
+  <ol class="points">
+    <li>Columns are <b>ACC</b>, each <b>memory address</b> that gets stored to, and the <b>compare flag</b>.</li>
+    <li>Follow the <b>program counter</b>, not the page. <code>JPN</code> sends you back to 200, so the same instructions appear in the table again.</li>
+  </ol>
+  <div class="tool">
+    <div class="two">
+      <div>
+        <ol class="lcode" id="asmcode"></ol>
+        <p class="say" style="font-size:14px"><b>LDD a</b>: ACC ← [a]. <b>ADD a</b>: ACC ← ACC + [a]. <b>STO a</b>: [a] ← ACC. <b>DEC ACC</b>: ACC ← ACC − 1. <b>CMP #n</b>: compare ACC with n, set the flag. <b>JPN a</b>: jump to a if the flag is FALSE. <b>END</b>: stop.</p>
+      </div>
+      <div>
+        <div class="ctl">
+          <label>Start [400]<input type="number" id="asm400" value="2" min="1" max="6"></label>
+          <label>Start [401]<input type="number" id="asm401" value="0" min="0" max="50"></label>
+          <button id="asmstep" class="primary">Step</button><button id="asmall">Run to END</button><button id="asmreset">Reset</button>
+        </div>
+        <div class="tw" style="max-height:420px;overflow:auto"><table class="t" id="asmtab"><thead><tr><th class="num">Addr</th><th>Instruction</th><th class="num">ACC</th><th class="num">[400]</th><th class="num">[401]</th><th>CMP flag</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </div>
+  <p class="trap"><b>Exam trap</b> <code>CMP</code> changes only the <b>flag</b>, never ACC. <code>JPN</code> jumps when the flag is <b>FALSE</b>, so the loop repeats until ACC = 0. With [400] = 2 it adds 2 + 1 into [401], which finishes at <b>3</b>.</p>
+</section>
+
+<!-- ============ BITS ============ -->
+<section id="bits">
+  <h2><span class="no">2</span>Bit operations</h2>
+  <div class="cards">
+    <div class="card"><h3>Logical shift</h3><p><b>LSL #n</b> shifts left, zeros enter on the right: × 2<sup>n</sup>. <b>LSR #n</b> shifts right, zeros enter on the left: ÷ 2<sup>n</sup>. Bits pushed off the end are <b>lost</b>: a 1 lost on the left makes × 2<sup>n</sup> wrong; on the right, the remainder is dropped.</p></div>
+    <div class="card"><h3>Arithmetic shift</h3><p>On a <b>right</b> shift, copy the sign bit into the gap, so negatives stay negative and halve each place. A <b>left</b> shift works like LSL, but if the sign bit <b>changes</b> the answer has overflowed.</p></div>
+    <div class="card"><h3>Circular shift</h3><p><b>Rotate</b>: a bit that leaves one end re-enters at the other. Nothing is lost and the number of 1s never changes. <b>Through carry</b>: the carry flag joins the ring (9 bits); the bit that leaves goes into carry and the old carry enters.</p></div>
+  </div>
+  <div class="tool">
+    <h3>Shift lab</h3>
+    <p style="font-size:14.5px">Click a bit to flip it, or type a value. Numbers are 8-bit; the signed value uses two's complement.</p>
+    <div class="ctl">
+      <label>Value (−128 to 255)<input type="number" id="shval" value="44" min="-128" max="255"></label>
+      <label>Operation<select id="shop">
+        <option value="LSL">LSL: logical left</option><option value="LSR">LSR: logical right</option>
+        <option value="ASL">ASL: arithmetic left</option><option value="ASR">ASR: arithmetic right</option>
+        <option value="ROL">ROL: rotate left</option><option value="ROR">ROR: rotate right</option>
+        <option value="RCL">RCL: rotate left through carry</option><option value="RCR">RCR: rotate right through carry</option>
+      </select></label>
+      <label>Places<select id="shn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+      <label class="inl" id="shcwrap"><input type="checkbox" id="shc"> Carry starts at 1</label>
+    </div>
+    <div class="chips" id="shpre" aria-label="Examples from the notes"></div>
+    <div class="panel"><div class="bitscroll" id="shout"></div><p class="say" id="shsay"></p>
+      <div class="legend"><span><i class="in"></i>bit that entered</span><span><i class="lost"></i>bit lost</span><span><i class="sign"></i>sign bit (arithmetic)</span></div>
+    </div>
+  </div>
+  <p class="trap"><b>Exam trap</b> A logical shift <b>always</b> fills with 0, even for negatives, which is why the arithmetic shift exists. Arithmetic right shift of a <b>positive</b> number is identical to LSR. Say the numbers are in <b>two's complement</b>. For a plain rotate, count the 1s before and after: they must match, and rotating 8 places gives the original back.</p>
+
+  <h3>Bit masks: AND clears, OR sets, XOR flips</h3>
+  <ol class="points">
+    <li>A <b>mask</b> is a byte you combine with another byte to change or check specific bits only. Bit 0 is the <b>rightmost</b> bit.</li>
+    <li><b>AND</b> to clear or keep bits, <b>OR</b> to set bits, <b>XOR</b> to toggle bits. In assembly: <code>AND #B00001111</code> (binary) or <code>AND #&amp;0F</code> (hex).</li>
+  </ol>
+  <div class="tw" style="max-width:520px"><table class="t">
+    <thead><tr><th></th><th>Mask bit = 0</th><th>Mask bit = 1</th></tr></thead>
+    <tbody>
+      <tr><td><b>AND</b></td><td>clears the bit to 0</td><td>keeps the bit</td></tr>
+      <tr><td><b>OR</b></td><td>keeps the bit</td><td>sets the bit to 1</td></tr>
+      <tr><td><b>XOR</b></td><td>keeps the bit</td><td>flips the bit</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tool">
+    <h3>Mask lab</h3>
+    <p style="font-size:14.5px">Click bits in the value or the mask. Black boxes in the result are bits that changed.</p>
+    <div class="ctl"><label>Operation<select id="mkop"><option>AND</option><option>OR</option><option>XOR</option></select></label></div>
+    <div class="chips" id="mkpre" aria-label="Examples from the notes"></div>
+    <div class="panel"><div class="bitscroll" id="mkout"></div><p class="say" id="mksay"></p></div>
+  </div>
+  <h3>Masks in action</h3>
+  <ol class="points">
+    <li><b>Test bit n</b>: AND with a mask that has only bit n set, then compare with 0. Not zero means the bit was 1.</li>
+    <li><b>Upper ↔ lower case</b>: ASCII letters differ only in bit 5. AND with 1101 1111 gives upper case; OR with 0010 0000 gives lower case.</li>
+  </ol>
+<pre class="ps">LDD 300            // ACC ← value
+AND #B00010000     // keep only bit 4
+CMP #0             // is the result 0 ?
+JPE NotSet         // equal to 0: bit 4 was 0</pre>
+  <p class="trap"><b>Exam trap</b> To <b>clear</b> bit 5, AND with 1101 1111 (every bit 1 except bit 5); a mask of 0010 0000 would wipe everything else instead. AND <b>destroys</b> the other bits, which is fine for testing, but copy the value first if you still need it. The case trick works on letters only.</p>
+</section>
+
+<!-- ============ GATES ============ -->
+<section id="gates">
+  <h2><span class="no">3</span>Logic gates</h2>
+  <h3>The six gates you must know</h3>
+  <ol class="points">
+    <li>Learn the <b>one-line rule</b> for each gate. If you know the rule you can rebuild the truth table in seconds.</li>
+    <li><b>NAND</b> and <b>NOR</b> are AND and OR with a small circle (a NOT) on the output. <b>XOR</b> has the extra curved line on the input side.</li>
+  </ol>
+  <div class="cards" id="gatecards"></div>
+  <p class="trap"><b>Exam trap</b> The small <b>circle</b> on the output means NOT. A triangle with no circle is a buffer, not a NOT gate. The shape decides the mark, and a bubble on the wrong gate is the commonest slip.</p>
+
+  <h3>Circuit → expression → truth table</h3>
+  <ol class="points">
+    <li><b>Label every gate output</b> (P, Q, R …) and write the expression one gate at a time, left to right.</li>
+    <li>List all 2<sup>n</sup> input combinations in binary order, then add <b>one column per labelled output</b> so nothing is done in your head.</li>
+  </ol>
+  <div class="svgwrap small" id="circ1"></div>
+  <button class="totrace" data-open="gates" data-preset="exam">Build it and flip the inputs in the circuit builder</button>
+  <p>Gate 1: <b>P = A NAND B</b>. Gate 2: <b>X = P XOR C</b>. So <b>X = (A NAND B) XOR C</b>. Three inputs, so 2<sup>3</sup> = 8 rows.</p>
+  <p class="trap"><b>Exam trap</b> XOR is 1 only when its inputs <b>differ</b>. Check the row A = 1, B = 1, C = 0: P is 0 (NAND of two 1s) and C is 0, so X = 0. Skipping the P column is where marks get dropped.</p>
+
+  <h3>Problem statement → expression → circuit</h3>
+  <ol class="points">
+    <li>Translate the English: <b>and</b> → AND, <b>or</b> → OR, <b>not / closed / off</b> → NOT. Brackets show which gate feeds which.</li>
+    <li>Draw from the <b>inside out</b>: the bracketed part first, then the final gate.</li>
+  </ol>
+  <p class="note"><b>Problem:</b> a greenhouse fan F switches on if the temperature is high (T = 1) <b>and</b> the vent is <b>not</b> open (V = 1 means open), <b>or</b> if the humidity is high (H = 1). So <b>F = (T AND NOT V) OR H</b>.</p>
+  <div class="svgwrap small" id="circ2"></div>
+  <button class="totrace" data-open="gates" data-preset="fan">Try the fan circuit in the circuit builder</button>
+  <p class="trap"><b>Exam trap</b> NOT here applies only to V. <code>NOT (T AND V)</code> is a different circuit (a NAND). Read the brackets exactly as written.</p>
+
+  <div class="tool">
+    <h3>Truth table builder</h3>
+    <p style="font-size:14.5px">Type an expression with single-letter inputs and AND, OR, NOT, NAND, NOR, XOR and brackets. Every gate gets its own column, in the order you would work it out.</p>
+    <div class="ctl" style="align-items:stretch"><label style="flex:1 1 320px">Expression<input type="text" id="tex" value="X = (A NAND B) XOR C" autocomplete="off" spellcheck="false" autocapitalize="characters"></label></div>
+    <div class="chips" id="texpre"></div>
+    <div class="panel"><p class="say" id="texmsg" style="margin:0 0 8px"></p><div class="tw" style="margin:0"><table class="t tt" id="textab"></table></div></div>
+  </div>
+</section>
+
+<!-- ============ STRUCTURE CHARTS ============ -->
+<section id="charts">
+  <h2><span class="no">4</span>Structure charts</h2>
+  <h3>Who calls whom, and what data moves</h3>
+  <ol class="points">
+    <li>Each box is a <b>module</b> (procedure or function). The top box calls the boxes beneath it, and they run <b>left to right</b> (badges 1, 2, 3).</li>
+    <li>Arrows beside a line are <b>parameters</b>: arrow <b>down</b> = data passed into the module, arrow <b>up</b> = data returned. Always label them.</li>
+  </ol>
+  <div class="svgwrap" id="chart"></div>
+  <div class="two">
+    <div><div class="svgwrap small" id="chartsel"></div><p style="font-size:14.5px"><b>Diamond on the line</b> = selection: only <b>one</b> child module runs, depending on a condition.</p></div>
+    <div><div class="svgwrap small" id="chartit"></div><p style="font-size:14.5px"><b>Curved arrow over the lines</b> = iteration: the child modules <b>repeat</b>.</p></div>
+  </div>
+  <p class="trap"><b>Exam trap</b> A structure chart is <b>not a flowchart</b>. It shows the hierarchy and the data passed between modules, not the step-by-step logic inside a module.</p>
+
+  <h3>Chart → pseudocode → trace</h3>
+  <ol class="points">
+    <li>One box = one subroutine. <b>Something comes back up</b> → FUNCTION (RETURN it). <b>Nothing comes back</b> → PROCEDURE. The top box is the main program, calling the others in order.</li>
+    <li>Down arrows become the <b>parameter list</b>. The up arrow becomes the <b>RETURN value</b>.</li>
+  </ol>
+  <div class="two">
+<pre class="ps">FUNCTION GetMark() RETURNS INTEGER
+   DECLARE Mark : INTEGER
+   REPEAT
+      INPUT Mark
+   UNTIL Mark >= 0 AND Mark <= 100
+   RETURN Mark
+ENDFUNCTION
+
+FUNCTION CalcGrade(Mark : INTEGER) RETURNS STRING
+   IF Mark >= 70 THEN
+      RETURN "A"
+   ENDIF
+   IF Mark >= 50 THEN
+      RETURN "B"
+   ENDIF
+   RETURN "C"
+ENDFUNCTION
+
+PROCEDURE ShowResult(Mark : INTEGER, Grade : STRING)
+   OUTPUT "Mark: ", Mark, " Grade: ", Grade
+ENDPROCEDURE
+
+// main program (the top box)
+M ← GetMark()
+G ← CalcGrade(M)
+CALL ShowResult(M, G)</pre>
+    <div>
+      <div class="tw"><table class="t">
+        <thead><tr><th>Box</th><th>Arrows</th><th>So it is</th></tr></thead>
+        <tbody>
+          <tr><td>GetMark</td><td>only an up arrow (Mark)</td><td><b>FUNCTION</b>, no parameters</td></tr>
+          <tr><td>CalcGrade</td><td>Mark down, Grade up</td><td><b>FUNCTION</b> with one parameter</td></tr>
+          <tr><td>ShowResult</td><td>Mark and Grade down, nothing up</td><td><b>PROCEDURE</b> with two parameters</td></tr>
+        </tbody>
+      </table></div>
+      <h4>Trace of the main program (user types 72)</h4>
+      <div class="tw"><table class="t">
+        <thead><tr><th class="num">#</th><th>Statement</th><th class="num">M</th><th>G</th><th>Notes / OUTPUT</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="m">M ← GetMark()</td><td class="num ch">72</td><td></td><td>(user types 72)</td></tr>
+          <tr><td class="num">2</td><td class="m">G ← CalcGrade(M)</td><td class="num">72</td><td class="ch">"A"</td><td>72 ≥ 70, returns at once</td></tr>
+          <tr><td class="num">3</td><td class="m">CALL ShowResult(M, G)</td><td class="num">72</td><td>"A"</td><td><b>Mark: 72 Grade: A</b></td></tr>
+        </tbody>
+      </table></div>
+      <button class="totrace" data-preset="rv-chart">Run it (the input first rejects 105)</button>
+    </div>
+  </div>
+  <p class="trap"><b>Exam trap</b> A procedure is called as its own statement (<code>CALL</code>). A function is used <b>inside an assignment or expression</b>. Pass the right values in the right order: <code>ShowResult(G, M)</code> would break the chart.</p>
+</section>
+
+<!-- ============ FUNCTIONS ============ -->
+<section id="functions">
+  <h2><span class="no">5</span>Functions</h2>
+  <h3>A subroutine that gives back a value</h3>
+  <ol class="points">
+    <li>A <b>FUNCTION</b> has a name, parameters, a <b>RETURNS</b> type, and ends by <b>RETURN</b>ing a value. The call itself <b>has a value</b>, so it sits inside an expression.</li>
+    <li>Call it with arguments in the <b>same order and type</b> as the parameters (here 8 and 5 become A and B).</li>
+  </ol>
+  <div class="two">
+<pre class="ps">FUNCTION IsEven(Num : INTEGER) RETURNS BOOLEAN
+   RETURN Num MOD 2 = 0
+ENDFUNCTION
+
+FUNCTION Average(A : REAL, B : REAL) RETURNS REAL
+   RETURN (A + B) / 2
+ENDFUNCTION
+
+IF IsEven(14) THEN
+   OUTPUT "14 is even"
+ENDIF
+Result ← Average(8, 5)
+OUTPUT Result          // 6.5</pre>
+    <div class="tw"><table class="t">
+      <thead><tr><th></th><th>FUNCTION</th><th>PROCEDURE</th></tr></thead>
+      <tbody>
+        <tr><td>Returns a value?</td><td><b>Yes</b>: RETURN … and a RETURNS type</td><td>No</td></tr>
+        <tr><td>How it is used</td><td>inside an expression: <code>x ← Average(8, 5)</code></td><td>as a statement: <code>CALL ShowResult(M, G)</code></td></tr>
+        <tr><td>Ends with</td><td>ENDFUNCTION</td><td>ENDPROCEDURE</td></tr>
+        <tr><td>Use it when…</td><td>you need an answer back</td><td>you just need something done</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="trap"><b>Exam trap</b> The type after RETURNS must match what you return. A line like <code>Average(8, 5)</code> on its own throws the value away: assign it, output it, or test it.</p>
+
+  <h3>RETURN stops the function straight away</h3>
+  <ol class="points">
+    <li>The moment RETURN runs, the function ends. You can return <b>directly from inside an IF</b> with no variable.</li>
+    <li><b>Every possible path</b> must end at a RETURN. Put a default RETURN as the last line.</li>
+  </ol>
+  <div class="two">
+<pre class="ps">FUNCTION Grade(Mark : INTEGER) RETURNS CHAR
+   IF Mark >= 70 THEN
+      RETURN 'A'
+   ENDIF
+   IF Mark >= 50 THEN
+      RETURN 'B'
+   ENDIF
+   RETURN 'C'      // without this, Grade(30) returns nothing
+ENDFUNCTION</pre>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Call</th><th>Tests</th><th>RETURN executed</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td class="m">Grade(72)</td><td>72 ≥ 70 TRUE</td><td class="m">RETURN 'A'</td><td><b>A</b>: later lines never run</td></tr>
+        <tr><td class="m">Grade(55)</td><td>55 ≥ 70 FALSE, 55 ≥ 50 TRUE</td><td class="m">RETURN 'B'</td><td><b>B</b></td></tr>
+        <tr><td class="m">Grade(30)</td><td>both FALSE</td><td class="m">RETURN 'C'</td><td><b>C</b>: the default</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <button class="totrace" data-preset="rv-functions">Run IsEven, Average and Grade</button>
+  <p class="trap"><b>Exam trap</b> <b>BYVAL</b> passes a copy (the original is safe); <b>BYREF</b> passes the variable itself (the subroutine can change it). A function normally takes values in and returns one value out. Use BYREF when a procedure must change the caller's variables.</p>
+
+  <h3>Built-in string functions</h3>
+  <ol class="points">
+    <li>Know <b>LENGTH, LEFT, RIGHT and MID</b>. In 9618 pseudocode the first character is at position <b>1</b>, not 0.</li>
+    <li><b>ASC</b> and <b>CHR</b> convert between a character and its code. <b>UCASE / LCASE</b> change case. <b>&amp;</b> joins strings.</li>
+  </ol>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Function</th><th>What it does</th><th>Example</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td class="m">LENGTH(s)</td><td>number of characters</td><td class="m">LENGTH("COMPUTER")</td><td class="m">8</td></tr>
+      <tr><td class="m">LEFT(s, n)</td><td>first n characters</td><td class="m">LEFT("COMPUTER", 3)</td><td class="m">"COM"</td></tr>
+      <tr><td class="m">RIGHT(s, n)</td><td>last n characters</td><td class="m">RIGHT("COMPUTER", 2)</td><td class="m">"ER"</td></tr>
+      <tr><td class="m">MID(s, start, len)</td><td>len characters from position start</td><td class="m">MID("COMPUTER", 4, 3)</td><td class="m">"PUT"</td></tr>
+      <tr><td class="m">ASC(c)</td><td>character → ASCII code</td><td class="m">ASC('A')</td><td class="m">65</td></tr>
+      <tr><td class="m">CHR(n)</td><td>ASCII code → character</td><td class="m">CHR(66)</td><td class="m">'B'</td></tr>
+      <tr><td class="m">UCASE(s) / LCASE(s)</td><td>upper / lower case</td><td class="m">UCASE("abc")</td><td class="m">"ABC"</td></tr>
+      <tr><td class="m">&amp;</td><td>joins strings</td><td class="m">"Hello" &amp; "World"</td><td class="m">"HelloWorld"</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tool">
+    <h3>Try a string function</h3>
+    <div class="ctl">
+      <label>String<input type="text" id="sstr" value="COMPUTER" maxlength="20" autocomplete="off" spellcheck="false"></label>
+      <label>Function<select id="sfn"><option>MID</option><option>LEFT</option><option>RIGHT</option><option>LENGTH</option><option>UCASE</option><option>LCASE</option><option>ASC</option><option>CHR</option></select></label>
+      <label id="sa1w">start<input type="number" id="sa1" value="4" min="0" max="200" style="width:6em"></label>
+      <label id="sa2w">len<input type="number" id="sa2" value="3" min="0" max="20" style="width:6em"></label>
+    </div>
+    <div class="panel"><div class="strbox" id="sbox"></div><p class="say" id="ssay" style="margin:4px 0 0"></p></div>
+  </div>
+  <button class="totrace" data-preset="rv-strings">Run the table in the pseudocode tracer</button>
+  <p class="trap"><b>Exam trap</b> Python starts at index 0, so a Python slice is off by one. <code>MID("COMPUTER", 4, 3)</code> starts at the 4th letter (P), which gives "PUT". Count on your fingers when it matters.</p>
+</section>
+
+<!-- ============ LINKED LISTS ============ -->
+<section id="linked">
+  <h2><span class="no">6</span>Linked lists</h2>
+  <h3>Each item points to the next</h3>
+  <ol class="points">
+    <li>Each <b>node</b> holds <b>data</b> and a <b>pointer</b> to the next node. A <b>Start pointer</b> marks the first node, and the last pointer is <b>null</b>.</li>
+    <li>Nodes need not sit next to each other. Adding or removing an item <b>only changes pointers</b>, so nothing has to be shifted.</li>
+  </ol>
+  <div class="tw" style="max-width:640px"><table class="t">
+    <thead><tr><th></th><th>Array</th><th>Linked list</th></tr></thead>
+    <tbody>
+      <tr><td>Insert / delete in the middle</td><td>shift many items along</td><td><b>change a pointer or two</b></td></tr>
+      <tr><td>Reach item number k</td><td>instant: <code>Array[k]</code></td><td>follow pointers from Start</td></tr>
+      <tr><td>Memory</td><td>just the data</td><td>data <b>plus</b> a pointer per item</td></tr>
+    </tbody>
+  </table></div>
+  <p class="trap"><b>Exam trap</b> A linked list has <b>no index</b>. To reach the third item you must follow the pointers from Start, one at a time. That is why searching is slow compared with an array.</p>
+
+  <h3>In the exam: two arrays and two pointers</h3>
+  <ol class="points">
+    <li><b>StartPointer</b> = index of the first node. <b>FreePointer</b> = index of the first <b>unused</b> slot. Unused slots are chained together too (the free list).</li>
+    <li>To read the list, start at StartPointer and keep following <code>Pointer[ ]</code> until you reach <b>null (−1)</b>. The index order is not the list order.</li>
+  </ol>
+  <div class="tool">
+    <h3>Pointer lab</h3>
+    <p style="font-size:14.5px">Starts as Ali → Bob → Dan with slots 3 to 5 free. Insert "Cat" after Bob, then delete Bob, to follow the notes exactly; or try your own.</p>
+    <div class="ctl">
+      <label>Name<input type="text" id="llname" value="Cat" maxlength="8" style="width:8em" autocomplete="off"></label>
+      <label>Insert after<select id="llafter"></select></label>
+      <button id="llins" class="primary">Insert</button>
+      <label>Delete<select id="lldel"></select></label>
+      <button id="lldelb">Delete</button>
+      <button id="lltrav">Traverse</button>
+      <button id="llreset">Reset</button>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <div class="tw" style="margin:0"><table class="t" id="lltab"></table></div>
+        <p class="say" id="llptrs" style="margin:8px 0 0"></p>
+      </div>
+      <div class="panel">
+        <h4 style="margin-top:0">Steps</h4>
+        <ol class="lcode" id="llsteps" style="padding:6px 0;background:var(--soft)"></ol>
+        <div class="ctl" style="margin-bottom:0"><button id="llnext" class="primary">Next step</button><button id="llfin">Finish</button></div>
+        <h4>The list, following the pointers</h4>
+        <div class="chain" id="llchain"></div>
+        <div class="outbox" id="llout" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <button class="totrace" data-preset="rv-linked">Run insert and delete in the pseudocode tracer</button>
+  <h4>Insert steps (in this order)</h4>
+<pre class="ps">New ← FreePointer             // 3: the first unused slot
+FreePointer ← Pointer[New]    // 4: next free slot
+Data[New] ← "Cat"
+Pointer[New] ← Pointer[1]     // Cat points to Dan (2) FIRST
+Pointer[1] ← New              // THEN Bob points to Cat</pre>
+  <p class="trap"><b>Exam trap</b> Set the <b>new node's pointer first</b>, then change the old node's pointer. Reverse the two and you lose the rest of the list. Check whether the exam uses −1 or 0 as null.</p>
+  <h3>Delete: bypass the node, then recycle its slot</h3>
+  <ol class="points">
+    <li>To delete Bob, make the <b>previous node point past him</b>: Ali's pointer takes Bob's old pointer value.</li>
+    <li>Return Bob's slot to the free list: <code>Pointer[1] ← FreePointer</code>, then <code>FreePointer ← 1</code>.</li>
+  </ol>
+<pre class="ps">Pointer[0] ← Pointer[1]       // Ali now points to Cat (3)
+Pointer[1] ← FreePointer      // Bob's slot joins the free list
+FreePointer ← 1
+
+Current ← StartPointer         // traverse: output the list in order
+WHILE Current <> -1
+   OUTPUT Data[Current]
+   Current ← Pointer[Current]
+ENDWHILE                       // after the delete: Ali, Cat, Dan</pre>
+  <p class="trap"><b>Exam trap</b> Deleting the <b>first</b> node has no previous node: just do <code>StartPointer ← Pointer[StartPointer]</code>. The old data ("Bob") usually stays in the array, but nothing points to it any more, so it is gone from the list.</p>
+</section>
+
+<!-- ============ SDLC ============ -->
+<section id="sdlc">
+  <h2><span class="no">7</span>Program development life cycle</h2>
+  <h3>Five stages</h3>
+  <ol class="points">
+    <li><b>Analysis → Design → Coding → Testing → Maintenance.</b> Each stage produces something the next one uses.</li>
+    <li>The cycle <b>loops</b>: bugs found in testing send you back to coding, and big new needs start analysis again.</li>
+  </ol>
+  <div class="flow" aria-label="Analysis, Design, Coding, Testing, Maintenance"><span class="st">Analysis</span><span class="ar">→</span><span class="st">Design</span><span class="ar">→</span><span class="st">Coding</span><span class="ar">→</span><span class="st">Testing</span><span class="ar">→</span><span class="st">Maintenance</span></div>
+  <p style="font-size:14.5px">Testing → Coding when bugs are found. Maintenance → Analysis when new needs or a major change arrive.</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Stage</th><th>What happens</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><td><b>Analysis</b></td><td>Investigate the problem, talk to users, gather requirements, check feasibility</td><td>Requirements specification</td></tr>
+      <tr><td><b>Design</b></td><td>Plan <b>how</b>: structure chart, flowcharts, pseudocode, data structures, screens, test plan</td><td>Design documents</td></tr>
+      <tr><td><b>Coding</b></td><td>Write and unit-test the program in the chosen language</td><td>Working program code</td></tr>
+      <tr><td><b>Testing</b></td><td>Run the test plan with normal, abnormal and boundary data; find and fix errors</td><td>Test results and corrected program</td></tr>
+      <tr><td><b>Maintenance</b></td><td>Fix bugs found in use, adapt to change, improve</td><td>Updated version</td></tr>
+    </tbody>
+  </table></div>
+  <p class="trap"><b>Exam trap</b> Analysis is <b>what</b> the system must do. Design is <b>how</b> it will do it. Writing code is not part of design.</p>
+
+  <h3>Development models: waterfall, iterative, RAD</h3>
+  <ol class="points">
+    <li><b>Waterfall</b> is one pass through the stages. <b>Iterative</b> repeats build–test–review. <b>RAD</b> builds prototypes fast with constant user feedback.</li>
+    <li>Choose by <b>how fixed the requirements are</b> and how available the users are.</li>
+  </ol>
+  <div class="tw"><table class="t">
+    <thead><tr><th></th><th>Waterfall</th><th>Iterative</th><th>RAD</th></tr></thead>
+    <tbody>
+      <tr><td><b>How it works</b></td><td>Stages done <b>once, in order</b>; each finishes before the next starts</td><td>Build a version, test, review, improve. <b>Repeat</b> until right</td><td>Build <b>prototypes quickly</b>; users try each and give feedback</td></tr>
+      <tr><td><b>Advantages</b></td><td>Simple and clear; easy to manage and document; good when requirements are fixed</td><td>Changes to requirements are easy; problems found early; working versions early</td><td>Fast delivery; users involved throughout, so it matches their needs</td></tr>
+      <tr><td><b>Disadvantages</b></td><td>Hard to go back; changes are costly; user sees the product only at the end</td><td>Can take longer and cost more; end date hard to predict; needs repeated testing</td><td>Needs users available all the time; less documentation; may be lower quality or hard to scale</td></tr>
+      <tr><td><b>Best when…</b></td><td>requirements are <b>fixed and well understood</b></td><td>requirements <b>will change or are unclear</b></td><td><b>speed</b> matters and users are available</td></tr>
+    </tbody>
+  </table></div>
+  <p class="trap"><b>Exam trap</b> Do not just list features. <b>Give the reason</b>: "iterative suits unclear requirements <i>because</i> each version is reviewed, so changes are cheap".</p>
+
+  <h3>Testing: three kinds of test data</h3>
+  <ol class="points">
+    <li><b>Normal</b> (valid, expected), <b>abnormal</b> (invalid, must be rejected), and <b>extreme / boundary</b> (on the edge of the allowed range).</li>
+    <li>Write the <b>expected result</b> for each test <b>before</b> running it, from the specification, so you can tell pass from fail.</li>
+  </ol>
+  <div class="two">
+    <div>
+      <p><b>Specification:</b> the program accepts an age from 1 to 100 inclusive.</p>
+      <div class="tw"><table class="t">
+        <thead><tr><th>Test data</th><th>Type</th><th>Expected result</th></tr></thead>
+        <tbody>
+          <tr><td class="m">50</td><td>Normal</td><td>Accepted</td></tr>
+          <tr><td class="m">1</td><td>Extreme / boundary</td><td>Accepted (smallest valid)</td></tr>
+          <tr><td class="m">100</td><td>Extreme / boundary</td><td>Accepted (largest valid)</td></tr>
+          <tr><td class="m">0</td><td>Boundary (just outside)</td><td>Rejected</td></tr>
+          <tr><td class="m">101</td><td>Boundary (just outside)</td><td>Rejected</td></tr>
+          <tr><td class="m">−5</td><td>Abnormal</td><td>Rejected</td></tr>
+          <tr><td class="m">"abc"</td><td>Abnormal</td><td>Rejected (wrong data type)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="tool" style="margin:10px 0">
+      <h3>Classify a test value</h3>
+      <div class="ctl">
+        <label>Lowest valid<input type="number" id="tlo" value="1" style="width:6em"></label>
+        <label>Highest valid<input type="number" id="thi" value="100" style="width:6em"></label>
+        <label>Test value<input type="text" id="tval" value="101" style="width:7em" autocomplete="off"></label>
+      </div>
+      <div class="panel"><p class="say" id="tsay" style="margin:0"></p></div>
+      <p style="font-size:14px;margin-top:10px"><b>Extreme</b>: the largest and smallest valid values. <b>Boundary</b>: the edge between valid and invalid, so the values just either side (0, 1, 100, 101).</p>
+    </div>
+  </div>
+  <p class="trap"><b>Exam trap</b> Always give the data <b>and</b> say whether it is accepted or rejected. "Test with 101" scores nothing without "rejected". Name the type of each test value.</p>
+
+  <h3>Testing methods: who tests, and what they can see</h3>
+  <ol class="points">
+    <li><b>White-box</b> = you can see the code (test all paths). <b>Black-box</b> = you cannot (test inputs and outputs). <b>Dry run</b> = trace by hand.</li>
+    <li><b>Alpha</b> (developers) → <b>Beta</b> (real users) → <b>Acceptance</b> (customer signs off). A <b>stub</b> stands in for a module that does not exist yet.</li>
+  </ol>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Method</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><b>Dry run</b></td><td>Work through the algorithm <b>on paper</b> with a trace table, without running code</td></tr>
+      <tr><td><b>White-box</b></td><td>Tester <b>can see the code</b> and tests every path and branch through it</td></tr>
+      <tr><td><b>Black-box</b></td><td>Tester <b>cannot see the code</b>: only checks inputs against expected outputs</td></tr>
+      <tr><td><b>Integration</b></td><td>Modules already tested alone are <b>combined</b> and tested together</td></tr>
+      <tr><td><b>Stub</b></td><td>A <b>dummy placeholder</b> for a module not written yet, so the calling module can be tested</td></tr>
+      <tr><td><b>Alpha</b></td><td>Testing <b>in-house</b> by the developers or their own testers, before release</td></tr>
+      <tr><td><b>Beta</b></td><td>Testing by <b>selected real users</b> outside the company, before full release</td></tr>
+      <tr><td><b>Acceptance</b></td><td>The <b>customer</b> tests with real data to decide whether to accept the system</td></tr>
+    </tbody>
+  </table></div>
+  <p class="trap"><b>Exam trap</b> Do not mix up the three "who" tests: alpha is <b>inside</b> the company, beta is <b>outside</b> volunteers, acceptance is the <b>client</b>. Stubs are for testing a module <b>before</b> the module it calls has been written.</p>
+
+  <h3>Maintenance: corrective, adaptive, perfective</h3>
+  <ol class="points">
+    <li><b>Corrective</b> fixes faults. <b>Adaptive</b> changes the program to fit a new environment or requirement. <b>Perfective</b> improves what already works.</li>
+    <li>Maintenance starts after the system is <b>in use</b> and may loop back to analysis. It is needed because users' needs, the hardware and software around the program, and the law all change, and bugs that testing missed show up in real use.</li>
+  </ol>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Type</th><th>Purpose</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><b>Corrective</b>: <i>correct</i> a mistake</td><td><b>Fix errors</b> found after the program is in use</td><td>Totals are wrong when a basket has 100 or more items, so the bug is fixed</td></tr>
+      <tr><td><b>Adaptive</b>: <i>adapt</i> to a change</td><td><b>Change</b> the program to suit a <b>new situation</b></td><td>New operating system, new hardware, or new tax law</td></tr>
+      <tr><td><b>Perfective</b>: make it <i>perfect(er)</i></td><td><b>Improve</b> a program that already works</td><td>Faster searching, a clearer screen layout, an extra report</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Quick check: which type of maintenance?</h4>
+  <ul class="quiz" id="mquiz"></ul>
+  <p class="trap"><b>Exam trap</b> "Adding a feature" is usually <b>perfective</b>, but if the feature is needed because of a <b>new law or new system</b>, it is adaptive. Say <b>why</b> the change is being made.</p>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap">Based on the <i>9618 Computer Science rapid revision pack</i>. Every trace, shift, mask, truth table and pointer table on this page is worked out live by the page's own code.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const RX = /(\/\/.*$)|("[^"]*"?|'[^']*'?)|\b(DECLARE|CONSTANT|ARRAY|OF|INTEGER|REAL|STRING|CHAR|BOOLEAN|IF|THEN|ELSE|ENDIF|FOR|TO|STEP|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|RETURNS|RETURN|CALL|INPUT|OUTPUT|AND|OR|NOT|MOD|DIV|TRUE|FALSE|BYREF|BYVAL|LDD|ADD|STO|DEC|CMP|JPN|JPE|END)\b|(#?\b\d+\b)/g;
+function hl(line){
+  let out = '', last = 0;
+  line.replace(RX, (m, c, s, k, n, i) => {
+    out += esc(line.slice(last, i)) + `<span class="${c ? 'c' : s ? 's' : k ? 'k' : 'n'}">${esc(m)}</span>`;
+    last = i + m.length; return m;
+  });
+  return out + esc(line.slice(last));
+}
+for (const p of document.querySelectorAll('pre.ps')) p.innerHTML = '<code>' + p.textContent.split('\n').map(hl).join('\n') + '</code>';
+const inFrame = window.parent !== window;
+for (const b of document.querySelectorAll('.totrace')){
+  if (!inFrame){ b.hidden = true; continue; }
+  b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>');
+  b.addEventListener('click', () => window.parent.postMessage({open: b.dataset.open || 'tracer', preset: b.dataset.preset}, '*'));
+}
+const TF = b => b ? 'TRUE' : 'FALSE';
+
+/*LOGIC*/
+// ---------- Num / Total trace ----------
+function numRows(){
+  const R = []; let Num = 5, Total = 0;
+  R.push(['Num ← 5', 5, '', '', '']);
+  R.push(['Total ← 0', '', 0, '', '']);
+  while (true){
+    const c = Num > 0; R.push(['WHILE Num > 0', '', '', TF(c), '']);
+    if (!c) break;
+    Total += Num; R.push(['Total ← Total + Num', '', Total, '', '']);
+    Num -= 2; R.push(['Num ← Num - 2', Num, '', '', '']);
+  }
+  R.push(['OUTPUT Total', '', '', '', Total]);
+  return R;
+}
+// ---------- digit sum ----------
+function digitRows(n){
+  const R = [[n, '', 0, '']]; let Sum = 0;
+  while (n > 0){ const d = n % 10; Sum += d; n = Math.floor(n / 10); R.push([n, d, Sum, '']); }
+  R.push(['', '', '', Sum]);
+  return R;
+}
+// ---------- assembly ----------
+const ASM = [[200, 'LDD', 401, 'ACC ← total'], [201, 'ADD', 400, 'ACC ← ACC + counter'], [202, 'STO', 401, 'total ← ACC'], [203, 'LDD', 400, 'ACC ← counter'], [204, 'DEC', 'ACC', 'counter − 1'], [205, 'STO', 400, 'save counter'], [206, 'CMP', '#0', 'ACC = 0 ?'], [207, 'JPN', 200, 'if NOT equal, loop'], [208, 'END', '', '']];
+function asmRun(m400, m401){
+  const mem = {400: m400, 401: m401}; let acc = null, flag = null, pc = 200; const rows = [];
+  for (let guard = 0; guard < 400; guard++){
+    const ins = ASM.find(r => r[0] === pc); const [addr, op, arg] = ins; let chg = [];
+    pc++;
+    if (op === 'LDD'){ acc = mem[arg]; chg = ['acc']; }
+    else if (op === 'ADD'){ acc += mem[arg]; chg = ['acc']; }
+    else if (op === 'STO'){ mem[arg] = acc; chg = [String(arg)]; }
+    else if (op === 'DEC'){ acc -= 1; chg = ['acc']; }
+    else if (op === 'CMP'){ flag = acc === 0; chg = ['flag']; }
+    else if (op === 'JPN'){ if (!flag) pc = arg; }
+    rows.push({addr, ins: `${op} ${arg}`.trim(), acc, m400: mem[400], m401: mem[401], flag, chg});
+    if (op === 'END') break;
+  }
+  return rows;
+}
+// ---------- bits ----------
+const toBits = v => { v = ((v % 256) + 256) % 256; return [...Array(8)].map((_, i) => (v >> (7 - i)) & 1); };
+const fromBits = b => b.reduce((a, x) => a * 2 + x, 0);
+const signed = u => u > 127 ? u - 256 : u;
+function shift(bits, op, n, carry){
+  let b = bits.slice(), c = carry, lostL = [], lostR = [], inMask = Array(8).fill(false);
+  for (let k = 0; k < n; k++){
+    if (op === 'LSL' || op === 'ASL'){ lostL.push(b[0]); b = b.slice(1).concat(0); inMask = inMask.slice(1).concat(true); }
+    else if (op === 'LSR'){ lostR.unshift(b[7]); b = [0].concat(b.slice(0, 7)); inMask = [true].concat(inMask.slice(0, 7)); }
+    else if (op === 'ASR'){ lostR.unshift(b[7]); b = [b[0]].concat(b.slice(0, 7)); inMask = [true].concat(inMask.slice(0, 7)); }
+    else if (op === 'ROL'){ const x = b[0]; b = b.slice(1).concat(x); inMask = inMask.slice(1).concat(true); }
+    else if (op === 'ROR'){ const x = b[7]; b = [x].concat(b.slice(0, 7)); inMask = [true].concat(inMask.slice(0, 7)); }
+    else if (op === 'RCL'){ const x = b[0]; b = b.slice(1).concat(c); c = x; inMask = inMask.slice(1).concat(true); }
+    else if (op === 'RCR'){ const x = b[7]; b = [c].concat(b.slice(0, 7)); c = x; inMask = [true].concat(inMask.slice(0, 7)); }
+  }
+  return {b, c, lostL, lostR, inMask};
+}
+function maskOp(v, m, op){ return op === 'AND' ? v & m : op === 'OR' ? v | m : v ^ m; }
+// ---------- logic expressions ----------
+function parseExpr(src){
+  let s = src.toUpperCase().trim(), name = null;
+  const eq = s.match(/^([A-Z][A-Z0-9]*)\s*=\s*(.*)$/);
+  if (eq){ name = eq[1]; s = eq[2]; }
+  const toks = s.match(/\(|\)|[A-Z][A-Z0-9]*|\S/g) || [];
+  let p = 0;
+  const OPS = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR'];
+  const peek = () => toks[p], take = () => toks[p++];
+  function err(m){ throw new Error(m); }
+  function primary(){
+    const t = take();
+    if (t === undefined) err('The expression ends too early.');
+    if (t === 'NOT') return {op: 'NOT', a: primary()};
+    if (t === '('){ const e = orx(); if (take() !== ')') err('A bracket is not closed.'); e.br = true; return e; }
+    if (/^[A-Z]$/.test(t)) return {v: t};
+    if (OPS.includes(t)) err(`${t} needs something on its left.`);
+    err(`"${t}" is not an input. Use single letters such as A, B, C.`);
+  }
+  function andx(){ let l = primary(); while (peek() === 'AND' || peek() === 'NAND'){ const op = take(); l = {op, a: l, b: primary()}; } return l; }
+  function xorx(){ let l = andx(); while (peek() === 'XOR'){ take(); l = {op: 'XOR', a: l, b: andx()}; } return l; }
+  function orx(){ let l = xorx(); while (peek() === 'OR' || peek() === 'NOR'){ const op = take(); l = {op, a: l, b: xorx()}; } return l; }
+  const tree = orx();
+  if (p < toks.length) err(`Unexpected "${toks[p]}". Check the brackets and operators.`);
+  return {tree, name};
+}
+function txt(e, top){
+  if (e.v) return e.v;
+  const inner = e.op === 'NOT' ? `NOT ${txt(e.a)}` : `${txt(e.a)} ${e.op} ${txt(e.b)}`;
+  return !top && (e.br || e.op !== 'NOT') ? `(${inner})` : inner;
+}
+function truthTable(src){
+  const {tree, name} = parseExpr(src);
+  const vars = [], nodes = [];
+  (function walk(e){ if (e.v){ if (!vars.includes(e.v)) vars.push(e.v); return; } walk(e.a); if (e.b) walk(e.b); nodes.push(e); })(tree);
+  if (vars.length > 5) throw new Error('Use at most 5 inputs (32 rows).');
+  const ev = (e, env) => {
+    if (e.v) return env[e.v];
+    const a = ev(e.a, env), b = e.b ? ev(e.b, env) : 0;
+    return {AND: a & b, OR: a | b, NOT: 1 - a, NAND: 1 - (a & b), NOR: 1 - (a | b), XOR: a ^ b}[e.op];
+  };
+  const rows = [];
+  for (let r = 0; r < 1 << vars.length; r++){
+    const env = {}; vars.forEach((v, i) => env[v] = (r >> (vars.length - 1 - i)) & 1);
+    rows.push({ins: vars.map(v => env[v]), cols: nodes.map(nd => ev(nd, env))});
+  }
+  return {vars, heads: nodes.map((nd, i) => i === nodes.length - 1 ? (name || 'Output') : txt(nd, true)), rows, name, text: txt(tree, true)};
+}
+// ---------- linked list ----------
+function llInit(){ return {data: ['Ali', 'Bob', 'Dan', '', '', ''], ptr: [1, 2, -1, 4, 5, -1], start: 0, free: 3}; }
+function llOrder(L){ const o = []; let c = L.start, g = 0; while (c !== -1 && g++ < 10){ o.push(c); c = L.ptr[c]; } return o; }
+function llFreeList(L){ const o = []; let c = L.free, g = 0; while (c !== -1 && g++ < 10){ o.push(c); c = L.ptr[c]; } return o; }
+// each op returns a list of {t: text, f: L => changed-cells}
+function llInsertSteps(L, name, after){
+  if (L.free === -1) return [{t: '// FreePointer = -1: no free slot, the list is full', f: () => []}];
+  const S = [];
+  S.push({t: `New ← FreePointer`, f: L => { L.newIx = L.free; return [`new`]; }, note: L => `New = ${L.free}`});
+  S.push({t: `FreePointer ← Pointer[New]`, f: L => { L.free = L.ptr[L.newIx]; return ['free']; }});
+  S.push({t: `Data[New] ← "${name}"`, f: L => { L.data[L.newIx] = name; return [`d${L.newIx}`]; }});
+  if (after === -1){
+    S.push({t: `Pointer[New] ← StartPointer`, f: L => { L.ptr[L.newIx] = L.start; return [`p${L.newIx}`]; }});
+    S.push({t: `StartPointer ← New`, f: L => { L.start = L.newIx; return ['start']; }});
+  } else {
+    S.push({t: `Pointer[New] ← Pointer[${after}]`, f: L => { L.ptr[L.newIx] = L.ptr[after]; return [`p${L.newIx}`]; }});
+    S.push({t: `Pointer[${after}] ← New`, f: L => { L.ptr[after] = L.newIx; return [`p${after}`]; }});
+  }
+  return S;
+}
+function llDeleteSteps(L, del){
+  const S = [], ord = llOrder(L), pos = ord.indexOf(del);
+  if (pos === 0) S.push({t: `StartPointer ← Pointer[StartPointer]`, f: L => { L.start = L.ptr[del]; return ['start']; }});
+  else { const prev = ord[pos - 1]; S.push({t: `Pointer[${prev}] ← Pointer[${del}]`, f: L => { L.ptr[prev] = L.ptr[del]; return [`p${prev}`]; }}); }
+  S.push({t: `Pointer[${del}] ← FreePointer`, f: L => { L.ptr[del] = L.free; return [`p${del}`]; }});
+  S.push({t: `FreePointer ← ${del}`, f: L => { L.free = del; return ['free']; }});
+  return S;
+}
+function llTraverseSteps(L){
+  const S = [{t: 'Current ← StartPointer', f: L => { L.cur = L.start; L.out = []; return []; }}];
+  let c = L.start, g = 0;
+  while (c !== -1 && g++ < 10){
+    const cc = c;
+    S.push({t: `OUTPUT Data[${cc}]`, f: L => { L.out.push(L.data[cc]); return []; }});
+    S.push({t: `Current ← Pointer[${cc}]`, f: L => { L.cur = L.ptr[cc]; return []; }});
+    c = L.ptr[c];
+  }
+  S.push({t: 'WHILE Current <> -1 is FALSE: stop', f: L => { L.cur = null; return []; }});
+  return S;
+}
+// ---------- test data ----------
+function classify(lo, hi, raw){
+  const s = String(raw).trim();
+  if (s === '' || !/^-?\d+$/.test(s)) return {type: 'Abnormal', ok: false, why: 'wrong data type: it is not a whole number'};
+  const v = Number(s);
+  if (v === lo || v === hi) return {type: 'Extreme / boundary', ok: true, why: v === lo ? 'the smallest valid value' : 'the largest valid value'};
+  if (v > lo && v < hi) return {type: 'Normal', ok: true, why: 'a typical value inside the range'};
+  if (v === lo - 1 || v === hi + 1) return {type: 'Boundary (just outside)', ok: false, why: `just ${v < lo ? 'below' : 'above'} the valid range`};
+  return {type: 'Abnormal', ok: false, why: 'outside the range'};
+}
+/*END LOGIC*/
+
+// ===== render: Num/Total =====
+{
+  const R = numRows(); let shown = 0;
+  const body = $('numtab').tBodies[0];
+  const draw = () => {
+    body.innerHTML = R.slice(0, shown).map((r, j) => `<tr${j === shown - 1 ? ' class="cur"' : ''}><td class="m">${esc(r[0])}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td>${r[3]}</td><td class="num"><b>${r[4]}</b></td></tr>`).join('') || `<tr><td colspan="5" style="color:var(--mute)">Work out each row yourself, then reveal it.</td></tr>`;
+    $('numnext').disabled = shown >= R.length;
+  };
+  $('numnext').onclick = () => { shown++; draw(); };
+  $('numall').onclick = () => { shown = R.length; draw(); };
+  $('numreset').onclick = () => { shown = 0; draw(); };
+  draw();
+}
+// ===== render: digits =====
+{
+  const draw = () => {
+    let n = Math.floor(Math.abs(+$('dnum').value || 0));
+    if (n > 999999999) n = 999999999;
+    $('dtab').tBodies[0].innerHTML = digitRows(n).map((r, j) => `<tr><td class="num${j && r[0] !== '' ? ' ch' : j === 0 ? ' ch' : ''}">${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num"><b>${r[3]}</b></td></tr>`).join('');
+  };
+  $('dnum').addEventListener('input', draw); draw();
+}
+// ===== render: assembly =====
+{
+  $('asmcode').innerHTML = ASM.map(r => `<li data-a="${r[0]}">${hl(`${r[0]}  ${(r[1] + ' ' + r[2]).trim().padEnd(9)}${r[3] ? ' // ' + r[3] : ''}`)}</li>`).join('');
+  let rows = [], shown = 0;
+  const reset = () => {
+    const a = Math.min(6, Math.max(1, Math.floor(+$('asm400').value || 1))), b = Math.min(50, Math.max(0, Math.floor(+$('asm401').value || 0)));
+    rows = asmRun(a, b); shown = 0; draw(a, b);
+  };
+  const draw = (a0, b0) => {
+    const start = `<tr><td>start</td><td></td><td class="num">–</td><td class="num">${a0 ?? $('asm400').value}</td><td class="num">${b0 ?? $('asm401').value}</td><td></td></tr>`;
+    $('asmtab').tBodies[0].innerHTML = start + rows.slice(0, shown).map((r, j) => `<tr${j === shown - 1 ? ' class="cur"' : ''}><td class="num">${r.addr}</td><td class="m">${r.ins}</td><td class="num${r.chg.includes('acc') ? ' ch' : ''}">${r.acc}</td><td class="num${r.chg.includes('400') ? ' ch' : ''}">${r.m400}</td><td class="num${r.chg.includes('401') ? ' ch' : ''}">${r.m401}</td><td class="${r.chg.includes('flag') ? 'ch' : ''}">${r.flag === null ? '' : TF(r.flag)}</td></tr>`).join('');
+    const next = shown < rows.length ? rows[shown].addr : null;
+    for (const li of $('asmcode').children) li.classList.toggle('cur', +li.dataset.a === next);
+    $('asmstep').disabled = $('asmall').disabled = shown >= rows.length;
+    const w = $('asmtab').parentElement; w.scrollTop = w.scrollHeight;
+  };
+  $('asmstep').onclick = () => { shown++; draw(); };
+  $('asmall').onclick = () => { shown = rows.length; draw(); };
+  $('asmreset').onclick = reset;
+  $('asm400').addEventListener('change', reset); $('asm401').addEventListener('change', reset);
+  reset();
+}
+// ===== bits helpers =====
+const ixRow = (padL = 0, carry = false) => '<div class="ix">' + (carry ? '<span></span><span style="width:16px"></span>' : '') + '<span></span>'.repeat(padL) + [7, 6, 5, 4, 3, 2, 1, 0].map((i, j) => `<span${j === 3 ? ' class="gap"' : ''}>${i}</span>`).join('') + '</div>';
+const IXROW = ixRow();
+function byteRow(label, bits, opts = {}){
+  const cells = bits.map((x, j) => {
+    const cls = ['bit', j === 3 ? 'gap' : '', opts.inMask && opts.inMask[j] ? 'in' : '', opts.flip && opts.flip[j] ? 'flip' : '', opts.sign && j === 0 ? 'sign' : ''].join(' ');
+    return opts.click ? `<button class="${cls}" data-j="${j}" aria-label="bit ${7 - j}, now ${x}">${x}</button>` : `<span class="${cls}">${x}</span>`;
+  }).join('');
+  const lostL = (opts.lostL || []).map(x => `<span class="bit lost">${x}</span>`).join('') + '<span class="bit ghost"></span>'.repeat(opts.padL || 0);
+  const lostR = (opts.lostR || []).map(x => `<span class="bit lost">${x}</span>`).join('') + '<span class="bit ghost"></span>'.repeat(opts.padR || 0);
+  const cy = opts.carry !== undefined ? `<span class="bit cy${opts.carryNew ? ' in' : ''}" title="carry">${opts.carry}</span><span style="font-size:12px;width:16px;flex:none;text-align:center">C</span>` : '';
+  return `<div class="byte"><span class="lbl">${label}</span>${cy}${lostL}${cells}${lostR}<span class="val">${opts.val || ''}</span></div>`;
+}
+// ===== shift lab =====
+{
+  let bits = toBits(44);
+  const PRE = [['44 LSL 2', 44, 'LSL', 2], ['44 LSR 2', 44, 'LSR', 2], ['210 LSL 1', 210, 'LSL', 1], ['45 LSR 1', 45, 'LSR', 1], ['−76 ASR 2', -76, 'ASR', 2], ['−10 ASL 1', -10, 'ASL', 1], ['64 ASL 1', 64, 'ASL', 1], ['1001 0110 ROL 1', 150, 'ROL', 1], ['1001 0110 ROR 2', 150, 'ROR', 2], ['1001 0110 RCL 1, C = 0', 150, 'RCL', 1, 0]];
+  $('shpre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
+  $('shpre').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = PRE[+b.dataset.i]; bits = toBits(p[1]); $('shop').value = p[2]; $('shn').value = p[3]; $('shc').checked = !!p[4]; draw(); };
+  const draw = () => {
+    const op = $('shop').value, n = +$('shn').value, arith = op[0] === 'A', thru = op[0] === 'R' && op[1] === 'C';
+    $('shcwrap').hidden = !thru;
+    const u = fromBits(bits), sv = signed(u);
+    if (document.activeElement !== $('shval')) $('shval').value = arith ? sv : u;
+    const c0 = $('shc').checked ? 1 : 0;
+    const r = shift(bits, op, n, c0), u2 = fromBits(r.b), s2 = signed(u2);
+    const vtxt = (uu, ss) => arith ? `${ss}` : `${uu}${uu > 127 ? ` (signed ${ss})` : ''}`;
+    let html = ixRow(r.lostL.length, thru) + byteRow('Before', bits, {val: vtxt(u, sv), click: true, sign: arith, carry: thru ? c0 : undefined, padL: r.lostL.length, padR: r.lostR.length});
+    html += `<div style="margin:4px 0 4px calc(5.2em + 4px);font-weight:600;font-size:14px">↓ ${op} #${n}</div>`;
+    html += byteRow('After', r.b, {val: vtxt(u2, s2), inMask: r.inMask, lostL: r.lostL, lostR: r.lostR, sign: arith, carry: thru ? r.c : undefined, carryNew: thru});
+    $('shout').innerHTML = html;
+    const p2 = 2 ** n; let say = '';
+    if (op === 'LSL'){ const ok = u * p2 === u2; say = ok ? `${u} × ${p2} = <b>${u2}</b> ✓. Zeros entered on the right.` : `<span class="bad">A 1 was pushed off the left</span>, so the answer is <b>${u2}</b>, not ${u} × ${p2} = ${u * p2}.`; }
+    else if (op === 'LSR'){ const q = Math.floor(u / p2), rem = u % p2; say = rem ? `${u} ÷ ${p2} = ${q} remainder ${rem}: the remainder fell off the right, so the answer is <b>${u2}</b>.` : `${u} ÷ ${p2} = <b>${u2}</b> ✓. Zeros entered on the left.`; if (u > 127) say += ` As a signed number ${sv} became ${s2}: <span class="bad">a logical shift does not keep the sign</span>.`; }
+    else if (op === 'ASR'){ say = `${sv} ÷ ${p2} = <b>${s2}</b>${sv % p2 ? ' (rounded down)' : ' ✓'}. The sign bit (${bits[0]}) was copied into the gap, so the sign is kept.`; if (sv < 0){ const l = shift(bits, 'LSR', n, 0); say += ` A logical shift would give ${fromBits(l.b)} ✗.`; } }
+    else if (op === 'ASL'){ const ok = sv * p2 >= -128 && sv * p2 <= 127; say = ok ? `${sv} × ${p2} = <b>${s2}</b> ✓. The sign bit is still ${r.b[0]}, so the result is correct.` : `<span class="bad">Overflow</span>: ${sv} × ${p2} = ${sv * p2} does not fit in 8 bits, and the sign bit changed, so the result reads as <b>${s2}</b> ✗.`; }
+    else if (op === 'ROL' || op === 'ROR'){ const o1 = bits.filter(x => x).length, o2 = r.b.filter(x => x).length; say = `Bits that left one end came back in at the other. 1s before: ${o1}, after: ${o2}${o1 === o2 ? ' ✓' : ''}. ${n === 8 ? 'Rotating 8 places gives the original back.' : ''}`; }
+    else { say = `The carry joins the ring. ${op === 'RCL' ? 'The leading bit went into carry and the old carry entered on the right' : 'The last bit went into carry and the old carry entered on the left'}: carry is now <b>${r.c}</b>.`; }
+    $('shsay').innerHTML = say;
+  };
+  $('shout').onclick = e => { const b = e.target.closest('button.bit'); if (!b) return; bits[+b.dataset.j] ^= 1; draw(); };
+  $('shval').addEventListener('change', () => { let v = Math.round(+$('shval').value || 0); v = Math.max(-128, Math.min(255, v)); bits = toBits(v); $('shval').blur(); draw(); });
+  for (const id of ['shop', 'shn', 'shc']) $(id).addEventListener('change', draw);
+  draw();
+}
+// ===== mask lab =====
+{
+  let v = 0b10100110, m = 0b00001111;
+  const PRE = [['Keep the low nibble', 0b10100110, 0b00001111, 'AND'], ['Set bit 7', 0b01010101, 0b10000000, 'OR'], ['Flip the low nibble', 0b11001100, 0b00001111, 'XOR'], ['Test bit 4', 0b01011010, 0b00010000, 'AND'], ['"a" to "A"', 97, 0b11011111, 'AND'], ['"A" to "a"', 65, 0b00100000, 'OR'], ['Clear bit 5, wrong mask', 0b01100001, 0b00100000, 'AND']];
+  $('mkpre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
+  $('mkpre').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = PRE[+b.dataset.i]; v = p[1]; m = p[2]; $('mkop').value = p[3]; draw(); };
+  const hex = x => '&amp;' + x.toString(16).toUpperCase().padStart(2, '0');
+  const chr = x => x >= 33 && x <= 126 ? ` "${esc(String.fromCharCode(x))}"` : '';
+  const draw = () => {
+    const op = $('mkop').value, r = maskOp(v, m, op), vb = toBits(v), mb = toBits(m), rb = toBits(r);
+    $('mkout').innerHTML = IXROW + byteRow('Value', vb, {click: 'v', val: `${v} ${hex(v)}${chr(v)}`}).replace(/data-j=/g, 'data-w="v" data-j=') + byteRow(op + ' mask', mb, {click: 'm', val: `${m} ${hex(m)}`}).replace(/data-j=/g, 'data-w="m" data-j=') + byteRow('Result', rb, {flip: rb.map((x, j) => x !== vb[j]), val: `${r} ${hex(r)}${chr(r)}`});
+    const ones = mb.map((x, j) => x ? 7 - j : null).filter(x => x !== null);
+    let say = op === 'AND' ? `Mask 1s keep the bit, mask 0s clear it. ${ones.length === 1 ? `Only bit ${ones[0]} is kept, so the result is ${r ? `not 0: bit ${ones[0]} was <b>1</b>` : `0: bit ${ones[0]} was <b>0</b>`}.` : ''}` : op === 'OR' ? 'Mask 1s force the bit to 1; mask 0s keep it.' : 'Mask 1s flip the bit; mask 0s keep it. XOR with the same mask again gives the original back.';
+    if (op === 'AND' && m === 0b00100000 && v !== r && (v & ~m & 255)) say += ' <span class="bad">This wiped every bit except bit 5.</span> To clear bit 5, AND with 1101 1111 instead.';
+    if ((op === 'AND' && m === 0b11011111 || op === 'OR' && m === 0b00100000) && /[A-Za-z]/.test(String.fromCharCode(v))) say += ' Bit 5 is the only difference between upper and lower case letters.';
+    $('mksay').innerHTML = say;
+  };
+  $('mkout').onclick = e => { const b = e.target.closest('button.bit'); if (!b) return; const bit = 1 << (7 - +b.dataset.j); if (b.dataset.w === 'v') v ^= bit; else m ^= bit; draw(); };
+  $('mkop').addEventListener('change', draw);
+  draw();
+}
+// ===== gates =====
+const GATE = {
+  AND: x => `<path class="bd" d="M${x + 14} 6 H${x + 38} A22 22 0 0 1 ${x + 38} 50 H${x + 14} Z"/>`,
+  OR: x => `<path class="bd" d="M${x + 10} 6 Q${x + 44} 6 ${x + 64} 28 Q${x + 44} 50 ${x + 10} 50 Q${x + 24} 28 ${x + 10} 6 Z"/>`,
+  NOT: x => `<path class="bd" d="M${x + 14} 8 L${x + 52} 28 L${x + 14} 48 Z"/><circle class="bd" cx="${x + 57}" cy="28" r="5"/>`,
+};
+function gateShape(t, x, y){
+  let g = '';
+  if (t === 'NOT') g = GATE.NOT(x);
+  else if (t === 'AND' || t === 'NAND') g = GATE.AND(x) + (t === 'NAND' ? `<circle class="bd" cx="${x + 65}" cy="28" r="5"/>` : '');
+  else if (t === 'OR' || t === 'NOR') g = GATE.OR(x) + (t === 'NOR' ? `<circle class="bd" cx="${x + 69}" cy="28" r="5"/>` : '');
+  else if (t === 'XOR') g = GATE.OR(x + 4) + `<path class="w" d="M${x + 6} 50 Q${x + 20} 28 ${x + 6} 6"/>`;
+  return `<g transform="translate(0 ${y})">${g}</g>`;
+}
+const outX = (t, x) => x + ({NOT: 62, AND: 60, NAND: 70, OR: 64, NOR: 74, XOR: 68}[t]);
+const inX = (t, x) => x + ({NOT: 14, AND: 14, NAND: 14, OR: 17, NOR: 17, XOR: 21}[t]);
+function gateSVG(t){
+  const x = 40, ins = t === 'NOT' ? `<path class="w" d="M10 28 H${inX(t, x)}"/><text x="0" y="33">A</text>` : `<path class="w" d="M10 16 H${inX(t, x)} M10 40 H${inX(t, x)}"/><text x="0" y="21">A</text><text x="0" y="45">B</text>`;
+  return `<svg viewBox="0 0 190 56" role="img" aria-label="${t} gate symbol">${ins}${gateShape(t, x, 0)}<path class="w" d="M${outX(t, x)} 28 H160"/><text x="168" y="33">Q</text></svg>`;
+}
+{
+  const G = [['AND', 'Output is 1 only if <b>both</b> inputs are 1.', (a, b) => a & b], ['OR', 'Output is 1 if <b>at least one</b> input is 1.', (a, b) => a | b], ['NOT', '<b>Inverts</b> the input: 0 becomes 1, 1 becomes 0.', a => 1 - a], ['NAND', 'AND followed by NOT. Output is 0 only if <b>both</b> inputs are 1.', (a, b) => 1 - (a & b)], ['NOR', 'OR followed by NOT. Output is 1 only if <b>both</b> inputs are 0.', (a, b) => 1 - (a | b)], ['XOR', 'Output is 1 if the inputs are <b>different</b>.', (a, b) => a ^ b]];
+  $('gatecards').innerHTML = G.map(([t, rule, f]) => {
+    const rows = t === 'NOT' ? [[0], [1]] : [[0, 0], [0, 1], [1, 0], [1, 1]];
+    const head = t === 'NOT' ? '<th>A</th><th class="out">Q</th>' : '<th>A</th><th>B</th><th class="out">Q</th>';
+    return `<div class="card gate"><h3>${t}</h3>${gateSVG(t)}<div class="tw" style="margin:6px 0"><table class="t tt"><thead><tr>${head}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}<td class="out">${f(...r)}</td></tr>`).join('')}</tbody></table></div><p>${rule}</p></div>`;
+  }).join('');
+  // circuit 1: X = (A NAND B) XOR C
+  const c1 = `<svg viewBox="0 0 400 150" role="img" aria-label="A and B feed a NAND gate whose output P goes with C into an XOR gate giving X">
+    <text class="g" x="95" y="12">NAND</text><text class="g" x="236" y="38">XOR</text>
+    <text x="4" y="39">A</text><text x="4" y="63">B</text><text x="4" y="133">C</text>
+    <path class="w" d="M20 34 H${inX('NAND', 80)} M20 58 H${inX('NAND', 80)}"/>
+    ${gateShape('NAND', 80, 18)}
+    <path class="w" d="M${outX('NAND', 80)} 46 H190 V66 H${inX('XOR', 220)} M20 128 H200 V90 H${inX('XOR', 220)}"/>
+    <text class="p" x="164" y="40">P</text>
+    ${gateShape('XOR', 220, 50)}
+    <path class="w" d="M${outX('XOR', 220)} 78 H350"/><text x="358" y="83">X</text></svg>`;
+  $('circ1').innerHTML = c1;
+  // circuit 2: F = (T AND NOT V) OR H
+  const c2 = `<svg viewBox="0 0 470 170" role="img" aria-label="V goes through a NOT gate giving Q; T and Q feed an AND gate giving R; R and H feed an OR gate giving F">
+    <text class="g" x="58" y="78">NOT</text><text class="g" x="186" y="12">AND</text><text class="g" x="318" y="48">OR</text>
+    <text x="4" y="39">T</text><text x="4" y="105">V</text><text x="4" y="155">H</text>
+    <path class="w" d="M20 34 H${inX('AND', 170)} M20 100 H${inX('NOT', 50)}"/>
+    ${gateShape('NOT', 50, 72)}
+    <path class="w" d="M${outX('NOT', 50)} 100 H140 V58 H${inX('AND', 170)}"/><text class="p" x="120" y="94">Q</text>
+    ${gateShape('AND', 170, 18)}
+    <path class="w" d="M${outX('AND', 170)} 46 H270 V82 H${inX('OR', 300)} M20 150 H280 V106 H${inX('OR', 300)}"/><text class="p" x="244" y="40">R</text>
+    ${gateShape('OR', 300, 66)}
+    <path class="w" d="M${outX('OR', 300)} 94 H420"/><text x="428" y="99">F</text></svg>`;
+  $('circ2').innerHTML = c2;
+}
+// ===== truth table builder =====
+{
+  const PRE = ['X = (A NAND B) XOR C', 'F = (T AND NOT V) OR H', 'F = NOT (T AND V)', 'Q = (A OR B) AND NOT (A AND B)', 'Q = NOT A NOR B'];
+  $('texpre').innerHTML = PRE.map(p => `<button>${p}</button>`).join('');
+  $('texpre').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('tex').value = b.textContent; draw(); };
+  const draw = () => {
+    try {
+      const T = truthTable($('tex').value);
+      $('texmsg').innerHTML = `${T.name ? `<b>${T.name}</b> = ` : ''}<b>${esc(T.text)}</b>: ${T.vars.length} input${T.vars.length === 1 ? '' : 's'}, so 2<sup>${T.vars.length}</sup> = ${T.rows.length} rows.`;
+      $('textab').innerHTML = `<thead><tr>${T.vars.map(v => `<th>${v}</th>`).join('')}${T.heads.map((h, i) => `<th class="${i === T.heads.length - 1 ? 'out' : ''}" style="white-space:nowrap">${esc(h)}</th>`).join('')}</tr></thead><tbody>${T.rows.map(r => `<tr>${r.ins.map(x => `<td>${x}</td>`).join('')}${r.cols.map((x, i) => `<td class="${i === r.cols.length - 1 ? 'out' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    } catch (e){
+      $('texmsg').innerHTML = `<span class="bad">${esc(e.message)}</span>`; $('textab').innerHTML = '';
+    }
+  };
+  $('tex').addEventListener('input', draw); draw();
+}
+// ===== structure charts =====
+{
+  const box = (x, y, w, t, badge) => `<rect x="${x}" y="${y}" width="${w}" height="40" rx="7" class="bd"/>${badge ? `<circle cx="${x + 18}" cy="${y + 20}" r="10" fill="var(--ink)"/><text x="${x + 18}" y="${y + 25}" text-anchor="middle" style="fill:var(--bg);font:700 13px Inter,sans-serif">${badge}</text>` : ''}<text x="${x + w / 2 + (badge ? 10 : 0)}" y="${y + 25}" text-anchor="middle">${t}</text>`;
+  const arr = (x, up, label, left) => `<path class="w" d="M${x} ${up ? 172 : 124} V${up ? 128 : 168}"/><path d="M${x - 5} ${up ? 132 : 164} L${x} ${up ? 124 : 172} L${x + 5} ${up ? 132 : 164} Z" fill="var(--ink)"/><text x="${left ? x - 8 : x + 8}" y="152" text-anchor="${left ? 'end' : 'start'}" style="font-size:13px">${label}</text>`;
+  $('chart').innerHTML = `<svg viewBox="0 0 640 230" role="img" aria-label="ProcessResults calls GetMark, which returns Mark; CalcGrade, which takes Mark and returns Grade; and ShowResult, which takes Mark and Grade">
+    ${box(220, 8, 200, 'ProcessResults')}
+    <path class="w" d="M320 48 V100 M110 100 H530 M110 100 V184 M320 100 V184 M530 100 V184"/>
+    ${box(25, 184, 170, 'GetMark', 1)}${box(235, 184, 170, 'CalcGrade', 2)}${box(445, 184, 170, 'ShowResult', 3)}
+    ${arr(128, true, 'Mark')}${arr(302, false, 'Mark', true)}${arr(338, true, 'Grade')}${arr(512, false, 'Mark', true)}${arr(548, false, 'Grade')}</svg>`;
+  $('chartsel').innerHTML = `<svg viewBox="0 0 300 130" role="img" aria-label="CheckAge with a diamond selecting Adult or Child">${box(85, 6, 130, 'CheckAge')}<path class="w" d="M150 46 V62 M150 86 V94 M70 94 H230 M70 94 V100 M230 94 V100"/><path class="bd" d="M150 62 L162 74 L150 86 L138 74 Z"/>${box(15, 100, 110, 'Adult').replace('height="40"', 'height="28"').replace(/y="125"/, 'y="119"')}${box(175, 100, 110, 'Child').replace('height="40"', 'height="28"').replace(/y="125"/, 'y="119"')}</svg>`;
+  $('chartit').innerHTML = `<svg viewBox="0 0 300 130" role="img" aria-label="ReadAll with a curved arrow showing GetItem and Store repeat">${box(85, 6, 130, 'ReadAll')}<path class="w" d="M150 46 V94 M70 94 H230 M70 94 V100 M230 94 V100"/><path class="w" d="M80 84 Q150 40 222 80"/><path d="M215 72 L228 84 L212 86 Z" fill="var(--ink)"/>${box(15, 100, 110, 'GetItem').replace('height="40"', 'height="28"').replace(/y="125"/, 'y="119"')}${box(175, 100, 110, 'Store').replace('height="40"', 'height="28"').replace(/y="125"/, 'y="119"')}</svg>`;
+}
+// ===== string playground =====
+{
+  const draw = () => {
+    const s = $('sstr').value, fn = $('sfn').value, a1 = Math.floor(+$('sa1').value || 0), a2 = Math.floor(+$('sa2').value || 0);
+    $('sa1w').hidden = !['MID', 'LEFT', 'RIGHT', 'CHR'].includes(fn); $('sa2w').hidden = fn !== 'MID';
+    $('sa1w').firstChild.textContent = fn === 'MID' ? 'start' : fn === 'CHR' ? 'code' : 'n';
+    let sel = [], res, call;
+    const q = x => `"${x}"`;
+    if (fn === 'MID'){ call = `MID(${q(s)}, ${a1}, ${a2})`; if (a1 < 1) res = 'error: positions start at 1'; else { res = q(s.substr(a1 - 1, a2)); for (let i = a1; i < a1 + a2 && i <= s.length; i++) sel.push(i); } }
+    else if (fn === 'LEFT'){ call = `LEFT(${q(s)}, ${a1})`; res = q(s.slice(0, Math.max(0, a1))); for (let i = 1; i <= Math.min(a1, s.length); i++) sel.push(i); }
+    else if (fn === 'RIGHT'){ call = `RIGHT(${q(s)}, ${a1})`; const n = Math.min(Math.max(0, a1), s.length); res = q(n ? s.slice(-n) : ''); for (let i = s.length - n + 1; i <= s.length; i++) sel.push(i); }
+    else if (fn === 'LENGTH'){ call = `LENGTH(${q(s)})`; res = s.length; }
+    else if (fn === 'UCASE'){ call = `UCASE(${q(s)})`; res = q(s.toUpperCase()); }
+    else if (fn === 'LCASE'){ call = `LCASE(${q(s)})`; res = q(s.toLowerCase()); }
+    else if (fn === 'ASC'){ call = `ASC('${s[0] || ''}')`; res = s.length ? s.charCodeAt(0) : 'error: empty string'; sel = s.length ? [1] : []; }
+    else { call = `CHR(${a1})`; res = a1 >= 32 && a1 <= 126 ? `'${String.fromCharCode(a1)}'` : 'use a code from 32 to 126'; }
+    $('sbox').innerHTML = fn === 'CHR' ? '' : [...s].map((c, i) => `<div class="${sel.includes(i + 1) ? 'sel' : ''}"><span>${i + 1}</span><b>${c === ' ' ? '&nbsp;' : esc(c)}</b></div>`).join('');
+    $('ssay').innerHTML = `<code>${esc(call)}</code> → <b>${esc(String(res))}</b>${fn === 'MID' && a1 >= 1 ? `. In Python this is <code>s[${a1 - 1}:${a1 - 1 + a2}]</code>, starting at index ${a1 - 1}.` : ''}`;
+  };
+  for (const id of ['sstr', 'sfn', 'sa1', 'sa2']) $(id).addEventListener('input', draw);
+  $('sfn').addEventListener('change', () => { const f = $('sfn').value; if (f === 'CHR') $('sa1').value = 66; else if (f === 'MID') $('sa1').value = 4; else if (f === 'LEFT') $('sa1').value = 3; else if (f === 'RIGHT') $('sa1').value = 2; draw(); });
+  draw();
+}
+// ===== linked list lab =====
+{
+  let L = llInit(), steps = [], si = 0, chg = [], opName = '';
+  const show = v => v === -1 ? '−1' : v;
+  function selects(){
+    const ord = llOrder(L);
+    $('llafter').innerHTML = '<option value="-1">(at the start)</option>' + ord.map(i => `<option value="${i}"${L.data[i] === 'Bob' ? ' selected' : ''}>${esc(L.data[i])} [${i}]</option>`).join('');
+    $('lldel').innerHTML = ord.map(i => `<option value="${i}"${L.data[i] === 'Bob' ? ' selected' : ''}>${esc(L.data[i])} [${i}]</option>`).join('');
+    $('lldelb').disabled = !ord.length;
+  }
+  function draw(){
+    const busy = si < steps.length;
+    $('lltab').innerHTML = `<thead><tr><th class="num">Index</th><th>Data</th><th class="num">Pointer</th></tr></thead><tbody>${L.data.map((d, i) => `<tr${L.cur === i ? ' class="cur"' : ''}><td class="num">${i}</td><td class="${chg.includes('d' + i) ? 'ch' : ''}">${d ? esc(d) : '–'}</td><td class="num${chg.includes('p' + i) ? ' ch' : ''}">${show(L.ptr[i])}</td></tr>`).join('')}</tbody>`;
+    const fl = llFreeList(L);
+    $('llptrs').innerHTML = `<span${chg.includes('start') ? ' style="background:var(--cur);padding:0 4px"' : ''}>StartPointer = <b>${show(L.start)}</b></span> · <span${chg.includes('free') ? ' style="background:var(--cur);padding:0 4px"' : ''}>FreePointer = <b>${show(L.free)}</b></span>${L.newIx !== undefined && busy ? ` · New = <b>${L.newIx}</b>` : ''}<br>Free list: ${fl.length ? fl.join(' → ') + ' → −1' : 'empty (list full)'}`;
+    const ord = llOrder(L);
+    $('llchain').innerHTML = '<span class="startlbl">Start</span><span class="arrow"></span>' + ord.map(i => `<span class="node${L.cur === i ? ' cur' : ''}"><b>${esc(L.data[i])}</b><i>${show(L.ptr[i])}</i></span><span class="arrow"></span>`).join('') + '<span class="null">null</span>';
+    $('llsteps').innerHTML = steps.length ? steps.map((s, j) => `<li class="${j === si - 1 ? 'cur' : ''}" style="${j >= si ? 'opacity:.5' : ''}">${hl(s.t)}</li>`).join('') : '<li style="color:var(--mute)">Choose an operation above.</li>';
+    $('llnext').disabled = $('llfin').disabled = !busy;
+    for (const id of ['llins', 'lldelb', 'lltrav']) $(id).disabled = busy;
+    $('llout').textContent = L.out && L.out.length ? 'OUTPUT: ' + L.out.join(', ') : opName === 'trav' ? 'OUTPUT:' : '';
+  }
+  function begin(S, name){ steps = S; si = 0; chg = []; opName = name; L.cur = null; if (name !== 'trav') L.out = []; draw(); }
+  function step(){ if (si >= steps.length) return; chg = steps[si].f(L) || []; si++; if (si >= steps.length){ selects(); delete L.newIx; } draw(); }
+  $('llins').onclick = () => { const nm = ($('llname').value.trim() || 'Cat').slice(0, 8); begin(llInsertSteps(L, nm, +$('llafter').value), 'ins'); };
+  $('lldelb').onclick = () => begin(llDeleteSteps(L, +$('lldel').value), 'del');
+  $('lltrav').onclick = () => begin(llTraverseSteps(L), 'trav');
+  $('llnext').onclick = step;
+  $('llfin').onclick = () => { while (si < steps.length) step(); };
+  $('llreset').onclick = () => { L = llInit(); steps = []; si = 0; chg = []; opName = ''; selects(); draw(); };
+  selects(); draw();
+}
+// ===== test data =====
+{
+  const draw = () => {
+    const lo = Math.floor(+$('tlo').value), hi = Math.floor(+$('thi').value);
+    if (!(hi > lo)){ $('tsay').innerHTML = '<span class="bad">The highest valid value must be above the lowest.</span>'; return; }
+    const r = classify(lo, hi, $('tval').value);
+    $('tsay').innerHTML = `<span class="badge ${r.ok ? 'ok' : 'no'}">${r.ok ? 'Accepted' : 'Rejected'}</span> <b>${r.type}</b>: ${esc($('tval').value.trim() || '(empty)')} is ${r.why}.`;
+  };
+  for (const id of ['tlo', 'thi', 'tval']) $(id).addEventListener('input', draw);
+  draw();
+}
+// ===== maintenance quiz =====
+{
+  const Q = [['Totals are wrong when a basket has 100 or more items, so the bug is fixed.', 'Corrective', 'It fixes a fault found in use.'], ['A new tax law changes the rate the program must charge.', 'Adaptive', 'The program works, but the situation around it changed.'], ['Searching is rewritten to run faster.', 'Perfective', 'It improves a program that already works.'], ['The program is moved to a new operating system.', 'Adaptive', 'A new environment, not a fault.'], ['The manager asks for an extra monthly report.', 'Perfective', 'A new feature that is wanted, not forced by a change of law or system.']];
+  $('mquiz').innerHTML = Q.map((q, i) => `<li data-i="${i}">${q[0]}<div class="opts">${['Corrective', 'Adaptive', 'Perfective'].map(o => `<button>${o}</button>`).join('')}</div><p class="fb" aria-live="polite"></p></li>`).join('');
+  $('mquiz').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const li = b.closest('li'), q = Q[+li.dataset.i], ok = b.textContent === q[1];
+    for (const x of li.querySelectorAll('button')) x.className = '';
+    b.className = ok ? 'right' : 'wrong';
+    li.querySelector('.fb').innerHTML = ok ? `Yes: <b>${q[1]}</b>. ${q[2]}` : `Not ${b.textContent.toLowerCase()}. Try again.`;
+  };
+}
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Array question guide</title>
+<meta name="claude:search" content="A guide to the array questions in AS and A Level Computer Science (9618) Paper 2: declaring 1D and 2D arrays, counting and searching, nested-loop reports, filling a grid from a string, validating and padding input, records in arrays, random picks that skip empty elements and insertion sort. Each type has a method, a new practice question, a model answer that runs in the pseudocode tracer and a mark checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* VOICE a teacher's crib sheet for one question family: what it looks like, how to attack it, what scores
+   IDEA every array question is one of eight shapes; learn the shape and the code writes itself
+   PICTURE per type: a mint answer sheet with the model pseudocode beside a tick-list of mark points
+   COLOUR white ground, black ink, mint for answer sheets; red only for traps and wrong declarations
+   TYPE Space Grotesk 700 for titles, Inter for text, JetBrains Mono for pseudocode
+   LAYOUT question map table, a 6-step plan, then eight type sections in one column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f5f5f3,#151515);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--ok:light-dark(#14823f,#45e68a);--err:light-dark(#b3261e,#ff8a80);--errbg:light-dark(#fdf1f0,#2a1513);--kw:light-dark(#0a0a0a,#fff);--str:light-dark(#2e6b47,#8fe0b0);--com:light-dark(#7a7a7a,#808080)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1160px;margin:0 auto}
+header{padding-top:clamp(20px,3vw,36px)}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:700 clamp(23px,2.6vw,30px)/1.15 "Space Grotesk",Inter,sans-serif;margin:0 0 6px;border-top:3px solid var(--ink);padding-top:12px;display:flex;gap:12px;align-items:baseline}
+h2 .no{font-size:.62em;color:var(--mute);font-weight:500;flex:none}
+h3{font:700 19px/1.25 "Space Grotesk",Inter,sans-serif;margin:22px 0 6px}
+h4{font:600 13px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+p,li{max-width:74ch}
+p{margin:8px 0}
+code{font:500 .9em "JetBrains Mono",monospace;background:var(--soft);border-radius:4px;padding:1px 5px}
+.lede{color:var(--mute);margin-top:10px}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:1px 9px;background:var(--cur);margin-left:8px;vertical-align:6px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;padding:0;list-style:none}
+.toc a{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;border:1.5px solid var(--rule);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:500}
+.toc a:hover{border-color:var(--ink)}
+section{padding-top:34px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button.primary{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+select,input[type=text]{min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-size:16px}
+textarea{width:100%;min-height:180px;padding:10px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--cell);font:15px/1.55 "JetBrains Mono",monospace;resize:vertical;tab-size:3}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.tw{overflow-x:auto;margin:10px 0;border:1.5px solid var(--rule);border-radius:10px}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th{font:600 13px Inter,sans-serif;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1.5px solid var(--rule);background:var(--soft);white-space:nowrap}
+table.t td{padding:7px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+table.t td.m{font-family:"JetBrains Mono",monospace;font-size:14px;white-space:nowrap}
+table.t a{color:var(--ink)}
+.skip{color:var(--mute)}
+.plan{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;counter-reset:p;margin:12px 0}
+.plan li{counter-increment:p;background:var(--soft);border-radius:12px;padding:12px 14px 12px 54px;position:relative;max-width:none;font-size:15px}
+.plan li::before{content:counter(p);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px "Space Grotesk",Inter,sans-serif}
+.plan b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:16px}
+.steps{padding-left:1.4em}
+.steps li{margin:4px 0}
+.seen{font-size:14px;color:var(--mute);margin:2px 0 8px}
+.seen b{color:var(--ink);font-weight:600}
+pre.ps{font:14px/1.65 "JetBrains Mono",ui-monospace,Consolas,monospace;background:var(--cell);color:var(--ink);border-radius:10px;padding:12px 16px;margin:10px 0;overflow-x:auto}
+pre.ps code{background:none;padding:0;white-space:pre;font:inherit}
+.k{font-weight:700;color:var(--kw)}.s{color:var(--str)}.c{color:var(--com);font-style:italic}.n{color:var(--str)}
+.sheet{background:var(--field);color:var(--fink);border-radius:18px;padding:clamp(14px,2vw,22px);margin-top:12px}
+.sheet p{max-width:none}
+.sheet .q{font-size:16px;color:inherit}
+.sheet .q b{font-family:"Space Grotesk",Inter,sans-serif}
+.sheet textarea,.sheet input[type=text],.sheet select{border-color:var(--fink)}
+.sheet button{background:var(--cell);color:var(--ink);border-color:var(--fink)}
+.sheet button.primary{background:var(--ink);color:var(--bg)}
+.mp{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.mp li{max-width:none}
+.mp label{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:10px;background:var(--cell);color:var(--ink);cursor:pointer;font-size:15px}
+.mp input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--ok)}
+.score{font:700 20px "Space Grotesk",Inter,sans-serif;margin:10px 0 0}
+.note{color:var(--mute);font-size:14px}
+.sheet .note{color:inherit;opacity:.85}
+.trap{border:1.5px solid var(--err);background:var(--errbg);border-radius:10px;padding:10px 14px;margin:14px 0 4px;max-width:80ch}
+.trap>b:first-child{color:var(--err);font:700 12.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.go{display:inline-flex;align-items:center;gap:8px}
+.go svg{width:14px;height:14px;fill:currentColor}
+.dq{display:grid;gap:8px;margin:10px 0}
+.dq p{margin:0}
+.dq input{width:100%;font-family:"JetBrains Mono",monospace}
+.res ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.res li{display:flex;gap:10px;align-items:flex-start;background:var(--cell);color:var(--ink);border-radius:10px;padding:8px 12px;max-width:none;font-size:15px}
+.res li .m{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px Inter,sans-serif;border:2px solid var(--ok);color:var(--ok)}
+.res li.lost .m{border-color:var(--err);color:var(--err)}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin:12px 0 0;padding:0;list-style:none}
+.types a{display:block;border:1.5px solid var(--rule);border-radius:12px;padding:10px 14px;color:var(--ink);text-decoration:none;height:100%}
+.types a:hover{border-color:var(--ink)}
+.types b{font-family:"Space Grotesk",Inter,sans-serif;display:block}
+.types span{font-size:14px;color:var(--mute)}
+.passes td.ins{background:var(--cur);font-weight:700}
+.passes td{text-align:center;font-family:"JetBrains Mono",monospace}
+footer{padding:40px 0 60px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Array question guide <span class="tag">Syllabus 9.2, 10.1, 10.2</span></h1>
+  <p class="lede">The written array questions in the June 2026 Paper 2 papers come in eight shapes. For each one: how to recognise it, a method, a new practice question, a model answer you can run in the pseudocode tracer, and the points that usually carry the marks.</p>
+  <ul class="toc" aria-label="On this page">
+    <li><a href="#map">What was asked</a></li>
+    <li><a href="#plan">The plan for any module</a></li>
+    <li><a href="#t1">1 Declare</a></li><li><a href="#t2">2 Count</a></li><li><a href="#t3">3 Report</a></li><li><a href="#t4">4 Grid</a></li>
+    <li><a href="#t5">5 Validate</a></li><li><a href="#t6">6 Records</a></li><li><a href="#t7">7 Random</a></li><li><a href="#t8">8 Sort</a></li>
+  </ul>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<section id="map">
+  <h2>What was asked</h2>
+  <p>Every written array question in the papers you sent maps to one of the eight types below. The Paper 4 questions (practical: "write program code", "save your program") are left out.</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Paper</th><th>Scenario</th><th>Parts that use arrays</th><th>Types</th></tr></thead>
+    <tbody>
+      <tr><td class="m">9618/23 Q8</td><td>Warehouse bins on three levels</td><td>declare a 2D BOOLEAN array [2]; a report with a header per level, the unused bins and a total</td><td><a href="#t1">1</a>, <a href="#t3">3</a></td></tr>
+      <tr><td class="m">9618/22 Q6</td><td>Box cipher</td><td>input a message, check its length, pad it with spaces [8]; declare a global 2D grid [2]; fill the grid from the string and output it row by row</td><td><a href="#t5">5</a>, <a href="#t1">1</a>, <a href="#t4">4</a></td></tr>
+      <tr><td class="m">9618/21 Q9</td><td>Hotel room availability</td><td>declare a 2D CHAR array [2]; define a record type [3]; search a 2D array of records against three requirements</td><td><a href="#t1">1</a>, <a href="#t6">6</a></td></tr>
+      <tr><td class="m">Paper 2 Q12</td><td>Sorting 1000 integers</td><td>name two other ADTs [1]; insertion sort with given identifiers [4]</td><td><a href="#t8">8</a></td></tr>
+      <tr><td class="m">Paper 2 Q6</td><td>Daily special sandwich</td><td>two different random fillings and one bread, skipping empty elements</td><td><a href="#t7">7</a></td></tr>
+      <tr><td class="m">Paper 2 Q4</td><td>Counting matches</td><td>a function that counts exact matches and returns a BOOLEAN [6]</td><td><a href="#t2">2</a></td></tr>
+      <tr class="skip"><td class="m">9618/42, 43 Q1; Q2</td><td>Practical (Paper 4)</td><td>program code for arrays, longest and shortest string, insertion sort: skipped</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="types">
+    <li><a href="#t1"><b>1 · Declare from a story</b><span>bounds and data type taken from the description</span></a></li>
+    <li><a href="#t2"><b>2 · Count and return</b><span>loop, compare, count, return TRUE or FALSE</span></a></li>
+    <li><a href="#t3"><b>3 · Nested-loop report</b><span>header per group, items that match, grand total</span></a></li>
+    <li><a href="#t4"><b>4 · String into a grid</b><span>row by row in, column by column out</span></a></li>
+    <li><a href="#t5"><b>5 · Validate, then pad</b><span>repeat the input until valid, add characters to a fixed length</span></a></li>
+    <li><a href="#t6"><b>6 · Records in an array</b><span>TYPE … ENDTYPE, dot notation, search on several fields</span></a></li>
+    <li><a href="#t7"><b>7 · Random picks</b><span>random index, skip empty elements, no repeats</span></a></li>
+    <li><a href="#t8"><b>8 · Insertion sort</b><span>with the identifiers they give you</span></a></li>
+  </ul>
+  <p class="note">No mark schemes came with these papers, so the mark points listed on this page follow the usual way Paper 2 code questions are marked. Treat them as a guide, not the official scheme.</p>
+</section>
+
+<section id="plan">
+  <h2>The plan for any "write pseudocode for…" question</h2>
+  <ol class="plan">
+    <li><b>Header</b>PROCEDURE or FUNCTION, every parameter with its type, RETURNS and a type for a function.</li>
+    <li><b>Locals</b>DECLARE the loop counters, totals and flags it needs.</li>
+    <li><b>Start values</b>Set counts and totals to 0, strings to "", flags to FALSE, before any loop.</li>
+    <li><b>Loops from the story</b>Take the bounds from the question (0 to 2, 1 to 120). Outer loop for the first index.</li>
+    <li><b>The test</b>One IF per requirement, joined with AND. Use the array name with every index.</li>
+    <li><b>Finish</b>OUTPUT or RETURN after the loops, with the message the example output shows.</li>
+  </ol>
+  <p class="trap"><b>Exam trap</b> A RETURN inside the loop stops the function at the first element. Return the answer after the loop, unless the question wants the first match only.</p>
+</section>
+
+<section id="t1">
+  <h2><span class="no">1</span>Declare an array from a story</h2>
+  <p class="seen">Seen in: <b>bins on three levels</b> (2D BOOLEAN), <b>the cipher grid</b> (global 2D CHAR), <b>hotel rooms</b> (2D CHAR, floors from 0).</p>
+  <ol class="steps">
+    <li><b>Bounds come from the numbering in the story.</b> "Levels 0, 1 and 2" is <code>0:2</code>; "bins numbered 1 to 120" is <code>1:120</code>. Don't change 0-based numbering to 1.</li>
+    <li><b>The first index is whatever the question names first</b> (level, then bin; floor, then room).</li>
+    <li><b>The data type comes from what one element stores</b>: yes/no or in use → BOOLEAN; one letter such as 'A' or 'B' → CHAR; a word → STRING; a count → INTEGER; a measurement with decimals → REAL; a record → its TYPE name.</li>
+    <li><b>Global</b> means it is declared in the main program, outside every PROCEDURE and FUNCTION.</li>
+  </ol>
+<pre class="ps">DECLARE Spaces : ARRAY[0:3, 1:50] OF BOOLEAN</pre>
+  <p class="note">Two marks are usual: one for <code>ARRAY[0:3, 1:50]</code> with both sets of bounds in the right order, one for the name and <code>OF BOOLEAN</code>.</p>
+  <div class="sheet">
+    <h3 style="margin-top:0">Try five declarations</h3>
+    <p class="note">Type each declaration, then check. Each is out of 2.</p>
+    <div id="decl"></div>
+    <div class="row"><button class="primary" id="declCheck">Check all</button><button id="declShow">Show answers</button><span class="score" id="declScore"></span></div>
+    <div class="res" id="declRes"></div>
+  </div>
+  <p class="trap"><b>Exam trap</b> A 2D array needs <b>both</b> sets of bounds inside one pair of brackets: <code>ARRAY[0:2, 1:120]</code>, not <code>ARRAY[0:2][1:120]</code>. And "ground floor = 0" means the lower bound is 0.</p>
+</section>
+
+<section id="t2">
+  <h2><span class="no">2</span>Count matches and return a BOOLEAN</h2>
+  <p class="seen">Seen in: <b>a function that counts exact matches</b> in a global array and returns TRUE when the count is greater than a maximum.</p>
+  <ol class="steps"><li>Header with both parameters and <code>RETURNS BOOLEAN</code>.</li><li>Count ← 0 before the loop.</li><li>FOR over the whole array; IF the element matches, add 1.</li><li>After the loop, compare the count with the limit and RETURN TRUE or FALSE.</li></ol>
+  <div class="sheet" data-t="t2"></div>
+  <p class="trap"><b>Exam trap</b> "Greater than the maximum" is <code>&gt;</code>, not <code>&gt;=</code>. With 4 fails and a limit of 4, the answer is FALSE: run the model answer and watch both calls.</p>
+</section>
+
+<section id="t3">
+  <h2><span class="no">3</span>Nested-loop report with headers and a total</h2>
+  <p class="seen">Seen in: <b>a warehouse report</b>: a header for each level, the bins not in use on that level, then the total not in use.</p>
+  <ol class="steps"><li>Total ← 0 before both loops.</li><li>Outer loop over the first index. Output the header first; level 0 may need a name such as "ground floor".</li><li>Inner loop over the second index. IF the element matches, output its number and add 1 to the total.</li><li>After both loops, output the total with a message.</li></ol>
+  <div class="sheet" data-t="t3"></div>
+  <p class="trap"><b>Exam trap</b> Put the header output <b>inside</b> the outer loop but <b>before</b> the inner loop, and the total <b>after</b> both loops. Moving either line by one level gives a header per bin or a total per level.</p>
+</section>
+
+<section id="t4">
+  <h2><span class="no">4</span>Fill a 2D grid from a string, read it back</h2>
+  <p class="seen">Seen in: <b>the box cipher</b>: a 25-character message goes into a 5 by 5 grid row by row, is output row by row, and is read column by column.</p>
+  <ol class="steps"><li>Rows in the outer loop, columns in the inner loop.</li><li>The character for <code>[Row, Col]</code> is at position <code>(Row − 1) × Width + Col</code>, taken with <code>MID(Text, Position, 1)</code>.</li><li>To output a row on one line, build it in a string inside the inner loop and OUTPUT it after the inner loop.</li><li>To read column by column, swap the loops: columns outer, rows inner.</li></ol>
+  <div class="sheet" data-t="t4"></div>
+  <p class="trap"><b>Exam trap</b> Using <code>Row × Width + Col</code> skips the first row of characters, because rows start at 1. Check your formula with Row = 1, Col = 1: it must give position 1.</p>
+</section>
+
+<section id="t5">
+  <h2><span class="no">5</span>Validate the input, then pad it</h2>
+  <p class="seen">Seen in: <b>the cipher's first module</b> [8 marks]: prompt, input, re-input until 1 to 25 characters long, add spaces to make exactly 25, return it.</p>
+  <ol class="steps"><li>REPEAT: prompt and INPUT, UNTIL the length is within both limits.</li><li>WHILE the length is less than the target, add one character with <code>&amp;</code>.</li><li>RETURN the padded string.</li></ol>
+  <div class="sheet" data-t="t5"></div>
+  <p class="trap"><b>Exam trap</b> The prompt and the INPUT both go inside the REPEAT, so the user is asked again. A WHILE version needs an INPUT before the loop <b>and</b> one inside it. Validity needs both limits joined with AND.</p>
+</section>
+
+<section id="t6">
+  <h2><span class="no">6</span>Records in an array, searched on several fields</h2>
+  <p class="seen">Seen in: <b>hotel rooms</b>: a record type for each room (sea view, room type, grade), a 2D array of those records, and a search on three customer requirements that outputs each matching floor and room.</p>
+  <ol class="steps"><li><code>TYPE Name</code>, one <code>DECLARE Field : Type</code> per item of data, <code>ENDTYPE</code>.</li><li>Pick each field's type from its values: yes/no → BOOLEAN; 'S', 'D', 'F' → CHAR; 'ST', 'DL' → STRING.</li><li>Declare the array <code>OF Name</code>. A field is reached with <code>Array[i, j].Field</code>.</li><li>INPUT each requirement, loop over both indexes, compare every field (and availability) with AND, output both indexes.</li></ol>
+  <div class="sheet" data-t="t6"></div>
+  <p class="trap"><b>Exam trap</b> Two letters such as 'ST' or 'DL' are a STRING, not a CHAR. Field lines inside TYPE start with DECLARE, and the block ends with ENDTYPE.</p>
+</section>
+
+<section id="t7">
+  <h2><span class="no">7</span>Random picks that skip empty elements</h2>
+  <p class="seen">Seen in: <b>the daily special</b>: two different random fillings and one random bread, where unused elements hold "" anywhere in the arrays.</p>
+  <ol class="steps"><li><code>INT(RAND(N)) + 1</code> gives a whole number from 1 to N. RAND(N) alone gives a REAL from 0 up to (not including) N.</li><li>REPEAT the pick UNTIL the element is not "".</li><li>For the second pick, also require it to be different from the first.</li><li>Build the message with &amp; or commas in OUTPUT.</li></ol>
+  <div class="sheet" data-t="t7"></div>
+  <p class="trap"><b>Exam trap</b> Checking only that the second index differs from the first is not enough: it may land on an empty element. Both conditions go in the same UNTIL with AND. Without the + 1, index 0 (which doesn't exist) can be chosen.</p>
+</section>
+
+<section id="t8">
+  <h2><span class="no">8</span>Insertion sort with the identifiers they give</h2>
+  <p class="seen">Seen in: <b>sorting 1000 integers</b> [4]: the identifiers Index, Position, Value and DataArray are given with the first line. The same question also asks for two other ADTs (stack, queue or linked list).</p>
+  <ol class="steps"><li>Outer loop from the 2nd element to the last.</li><li>Copy the current element into the "value" variable.</li><li>Start the position one place below it; WHILE the position is at least 1 AND that element is bigger than the value, move it up one place and move down.</li><li>Put the value into the gap: position + 1.</li></ol>
+  <div class="sheet" data-t="t8"></div>
+  <h4>Watch it sort, one pass at a time</h4>
+  <div class="tw"><table class="t passes" id="passes"></table></div>
+  <p class="trap"><b>Exam trap</b> Use their identifiers exactly (Index, Position, Value, DataArray), and the loop must stop at index 1 so it never reads element 0. Moving elements up one place (not swapping) is what makes it an insertion sort.</p>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap">Question types taken from the June 2026 Paper 2 array questions you supplied. All practice questions and answers on this page are new. An independent study page, not produced or endorsed by the exam board.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {get(k){ try { return JSON.parse(localStorage.getItem('pv-aq:' + k)); } catch (e){ return null; } }, set(k, v){ try { localStorage.setItem('pv-aq:' + k, JSON.stringify(v)); } catch (e){} }};
+const inFrame = window.parent !== window;
+const RX = /(\/\/.*$)|("[^"]*"?|'[^']*'?)|\b(DECLARE|ARRAY|OF|INTEGER|REAL|STRING|CHAR|BOOLEAN|IF|THEN|ELSE|ENDIF|FOR|TO|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|RETURNS|RETURN|CALL|INPUT|OUTPUT|AND|OR|NOT|TRUE|FALSE|TYPE|ENDTYPE|MID|LENGTH|INT|RAND|NUM_TO_STR)\b|(\b\d+\b)/g;
+const hl = line => { let out = '', last = 0; line.replace(RX, (m, c, s, k, n, i) => { out += esc(line.slice(last, i)) + `<span class="${c ? 'c' : s ? 's' : k ? 'k' : 'n'}">${esc(m)}</span>`; last = i + m.length; return m; }); return out + esc(line.slice(last)); };
+const code = src => `<pre class="ps"><code>${src.replace(/\n$/, '').split('\n').map(hl).join('\n')}</code></pre>`;
+for (const p of document.querySelectorAll('pre.ps')) p.innerHTML = '<code>' + p.textContent.split('\n').map(hl).join('\n') + '</code>';
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const MODELS = {"aq-count":"// Scores holds 8 test scores (an exam version might hold 150)\nDECLARE Scores : ARRAY[1:8] OF INTEGER\n\nFUNCTION TooManyFails(PassMark : INTEGER, Limit : INTEGER) RETURNS BOOLEAN\n   DECLARE Count, Index : INTEGER\n   Count ← 0\n   FOR Index ← 1 TO 8\n      IF Scores[Index] < PassMark THEN\n         Count ← Count + 1\n      ENDIF\n   NEXT Index\n   IF Count > Limit THEN\n      RETURN TRUE\n   ELSE\n      RETURN FALSE\n   ENDIF\nENDFUNCTION\n\n// test data\nScores[1] ← 45\nScores[2] ← 72\nScores[3] ← 38\nScores[4] ← 90\nScores[5] ← 51\nScores[6] ← 29\nScores[7] ← 66\nScores[8] ← 40\nOUTPUT TooManyFails(50, 3)\nOUTPUT TooManyFails(50, 4)\n","aq-report":"// A car park has levels 0 to 2 with 6 spaces on each level\nDECLARE Occupied : ARRAY[0:2, 1:6] OF BOOLEAN\nDECLARE L, S : INTEGER\n\nPROCEDURE FreeReport()\n   DECLARE Level, Space, Total : INTEGER\n   Total ← 0\n   FOR Level ← 0 TO 2\n      IF Level = 0 THEN\n         OUTPUT \"Level: ground\"\n      ELSE\n         OUTPUT \"Level: \", Level\n      ENDIF\n      FOR Space ← 1 TO 6\n         IF Occupied[Level, Space] = FALSE THEN\n            OUTPUT \"Space \", Space\n            Total ← Total + 1\n         ENDIF\n      NEXT Space\n   NEXT Level\n   OUTPUT Total, \" spaces are free\"\nENDPROCEDURE\n\n// test data: fill every space, then free three\nFOR L ← 0 TO 2\n   FOR S ← 1 TO 6\n      Occupied[L, S] ← TRUE\n   NEXT S\nNEXT L\nOccupied[0, 2] ← FALSE\nOccupied[0, 5] ← FALSE\nOccupied[2, 1] ← FALSE\nCALL FreeReport()\n","aq-grid":"// Fill a 4 x 4 grid row by row, then read it column by column\nDECLARE Box : ARRAY[1:4, 1:4] OF CHAR\n\nPROCEDURE FillBox(Text : STRING)\n   DECLARE Row, Col : INTEGER\n   DECLARE Line : STRING\n   FOR Row ← 1 TO 4\n      Line ← \"\"\n      FOR Col ← 1 TO 4\n         Box[Row, Col] ← MID(Text, (Row - 1) * 4 + Col, 1)\n         Line ← Line & Box[Row, Col]\n      NEXT Col\n      OUTPUT Line\n   NEXT Row\nENDPROCEDURE\n\nFUNCTION ReadColumns() RETURNS STRING\n   DECLARE Row, Col : INTEGER\n   DECLARE Result : STRING\n   Result ← \"\"\n   FOR Col ← 1 TO 4\n      FOR Row ← 1 TO 4\n         Result ← Result & Box[Row, Col]\n      NEXT Row\n   NEXT Col\n   RETURN Result\nENDFUNCTION\n\nCALL FillBox(\"MEETATNOONBYLAKE\")\nOUTPUT ReadColumns()\n","aq-pad":"FUNCTION GetCode() RETURNS STRING\n   DECLARE Code : STRING\n   REPEAT\n      OUTPUT \"Enter a code of 3 to 12 characters\"\n      INPUT Code\n   UNTIL LENGTH(Code) >= 3 AND LENGTH(Code) <= 12\n   WHILE LENGTH(Code) < 12\n      Code ← Code & \"*\"\n   ENDWHILE\n   RETURN Code\nENDFUNCTION\n\nOUTPUT GetCode()\n","aq-records":"TYPE BookData\n   DECLARE Genre : CHAR        // 'F' fiction, 'N' non-fiction\n   DECLARE Large : BOOLEAN     // large print?\n   DECLARE Status : STRING     // \"IN\" or \"OUT\"\nENDTYPE\n\n// 2 shelves, 4 positions on each shelf\nDECLARE Shelf : ARRAY[1:2, 1:4] OF BookData\nDECLARE WantGenre : CHAR\nDECLARE WantLarge, Found : BOOLEAN\nDECLARE S, P : INTEGER\n\n// test data: every slot non-fiction, normal print, in\nFOR S ← 1 TO 2\n   FOR P ← 1 TO 4\n      Shelf[S, P].Genre ← 'N'\n      Shelf[S, P].Large ← FALSE\n      Shelf[S, P].Status ← \"IN\"\n   NEXT P\nNEXT S\nShelf[1, 3].Genre ← 'F'\nShelf[2, 2].Genre ← 'F'\nShelf[2, 2].Large ← TRUE\nShelf[2, 4].Genre ← 'F'\nShelf[2, 4].Large ← TRUE\nShelf[2, 4].Status ← \"OUT\"\n\nOUTPUT \"Genre F/N ?\"\nINPUT WantGenre\nOUTPUT \"Large print TRUE/FALSE ?\"\nINPUT WantLarge\nFound ← FALSE\nOUTPUT \"Matching shelf and position:\"\nFOR S ← 1 TO 2\n   FOR P ← 1 TO 4\n      IF Shelf[S, P].Genre = WantGenre AND Shelf[S, P].Large = WantLarge AND Shelf[S, P].Status = \"IN\" THEN\n         OUTPUT S, \"   \", P\n         Found ← TRUE\n      ENDIF\n   NEXT P\nNEXT S\nIF NOT Found THEN\n   OUTPUT \"No match\"\nENDIF\n","aq-random":"// Unused elements hold \"\" and can be anywhere in the array\nDECLARE Song : ARRAY[1:8] OF STRING\nDECLARE Mood : ARRAY[1:4] OF STRING\n\nPROCEDURE PickTwo()\n   DECLARE First, Second, M : INTEGER\n   REPEAT\n      First ← INT(RAND(8)) + 1\n   UNTIL Song[First] <> \"\"\n   REPEAT\n      Second ← INT(RAND(8)) + 1\n   UNTIL Song[Second] <> \"\" AND Second <> First\n   REPEAT\n      M ← INT(RAND(4)) + 1\n   UNTIL Mood[M] <> \"\"\n   OUTPUT \"Tonight: \", Song[First], \" then \", Song[Second], \" (\", Mood[M], \")\"\nENDPROCEDURE\n\nSong[1] ← \"Rain\"\nSong[3] ← \"Comet\"\nSong[4] ← \"Harbour\"\nSong[7] ← \"Lanterns\"\nMood[2] ← \"calm\"\nMood[4] ← \"upbeat\"\nCALL PickTwo()\n","aq-isort":"DECLARE Marks : ARRAY[1:8] OF INTEGER\nDECLARE Outer, Slot, Item : INTEGER\nDECLARE Line : STRING\n\nMarks[1] ← 52\nMarks[2] ← 17\nMarks[3] ← 88\nMarks[4] ← 34\nMarks[5] ← 61\nMarks[6] ← 9\nMarks[7] ← 40\nMarks[8] ← 75\n\nFOR Outer ← 2 TO 8\n   Item ← Marks[Outer]\n   Slot ← Outer - 1\n   WHILE Slot >= 1 AND Marks[Slot] > Item\n      Marks[Slot + 1] ← Marks[Slot]\n      Slot ← Slot - 1\n   ENDWHILE\n   Marks[Slot + 1] ← Item\nNEXT Outer\n\nLine ← \"\"\nFOR Outer ← 1 TO 8\n   Line ← Line & NUM_TO_STR(Marks[Outer]) & \" \"\nNEXT Outer\nOUTPUT Line\n"};
+
+/* ---------- declarations ---------- */
+const DECL = [
+  ['A car park has levels 0 to 3, and spaces numbered 1 to 50 on each level. Store whether each space is occupied. Call the array Spaces.', 'Spaces', [[0, 3], [1, 50]], 'BOOLEAN', 'occupied or not is yes/no'],
+  ['Store the midday temperature, to one decimal place, for each day (1 to 7) of each week (1 to 52). The week is the first index. Call it Temp.', 'Temp', [[1, 52], [1, 7]], 'REAL', 'a temperature to one decimal place is a REAL'],
+  ['A noughts and crosses board has 3 rows and 3 columns, each holding \'X\', \'O\' or a space. Call it Board.', 'Board', [[1, 3], [1, 3]], 'CHAR', 'each cell holds one character'],
+  ['Store the names of up to 200 club members. Call it Member.', 'Member', [[1, 200]], 'STRING', 'a name is a string of characters'],
+  ['A theatre has rows 1 to 12 (first index) and seats numbered from 0 to 19 in each row. Store each seat\'s ticket price in whole rupees. Call it Price.', 'Price', [[1, 12], [0, 19]], 'INTEGER', 'a price in whole rupees is a whole number']
+];
+const DS = store.get('decl') || {};
+$('decl').innerHTML = DECL.map((d, i) => `<div class="dq"><p><b>${i + 1}.</b> ${esc(d[0])}</p><input type="text" data-d="${i}" value="${esc(DS[i] || '')}" placeholder="DECLARE …" autocomplete="off" spellcheck="false" aria-label="Declaration ${i + 1}"></div>`).join('');
+$('decl').addEventListener('input', e => { const inp = e.target.closest('input'); if (!inp) return; DS[inp.dataset.d] = inp.value; store.set('decl', DS); });
+const want = d => `DECLARE ${d[1]} : ARRAY[${d[2].map(b => b.join(':')).join(', ')}] OF ${d[3]}`;
+function markDecl(d, s){
+  const m = s.trim().match(/^(?:DECLARE\s+)?([A-Za-z_]\w*)\s*:\s*ARRAY\s*(\[[^\]]*\](?:\s*\[[^\]]*\])?)\s*OF\s+([A-Za-z]+)\s*;?$/i);
+  if (!m) return [[false, 'Array and bounds', `the shape should be  ${want(d)}`], [false, 'Name and type', `the name is ${d[1]} and the type ${d[3]}.`]];
+  const parts = m[2].includes('][') || /\]\s*\[/.test(m[2]) ? null : m[2].slice(1, -1).split(',').map(x => x.trim().match(/^(-?\d+)\s*:\s*(-?\d+)$/));
+  let bOk = !!parts && parts.length === d[2].length && parts.every((x, i) => x && +x[1] === d[2][i][0] && +x[2] === d[2][i][1]);
+  let why = '';
+  if (!parts) why = 'both sets of bounds go in one pair of brackets, separated by a comma.';
+  else if (parts.length !== d[2].length) why = `this needs ${d[2].length === 1 ? 'one set of bounds' : 'two sets of bounds (two indexes)'}.`;
+  else if (!bOk){
+    const swapped = d[2].length === 2 && parts.every(x => x) && +parts[0][1] === d[2][1][0] && +parts[0][2] === d[2][1][1];
+    why = swapped ? 'the two dimensions are the wrong way round: the first index is the one the question names first.' : `the bounds should be [${d[2].map(b => b.join(':')).join(', ')}], taken from the numbering in the question.`;
+  }
+  const tOk = m[3].toUpperCase() === d[3] && m[1] === d[1];
+  const tWhy = m[1] !== d[1] ? `the array should be called ${d[1]}.` : `the type should be ${d[3]}: ${d[4]}.`;
+  return [[bOk, 'Array and bounds', bOk ? `ARRAY[${d[2].map(b => b.join(':')).join(', ')}]` : why], [tOk, 'Name and type', tOk ? `${d[1]} … OF ${d[3]}` : tWhy]];
+}
+$('declCheck').onclick = () => {
+  let got = 0, h = '';
+  DECL.forEach((d, i) => { const r = markDecl(d, $('decl').querySelector(`[data-d="${i}"]`).value); r.forEach(x => { if (x[0]) got++; }); h += r.map(([ok, t, w]) => `<li class="${ok ? '' : 'lost'}"><span class="m">${ok ? '✓' : '✗'}</span><span><b>${i + 1}. ${t}:</b> ${esc(w)}</span></li>`).join(''); });
+  $('declScore').textContent = `${got} / ${DECL.length * 2}`;
+  $('declRes').innerHTML = `<ul>${h}</ul>`;
+};
+$('declShow').onclick = () => { DECL.forEach((d, i) => { $('decl').querySelector(`[data-d="${i}"]`).value = want(d); }); $('declRes').innerHTML = ''; $('declScore').textContent = ''; };
+
+/* ---------- practice questions ---------- */
+const PQ = {
+  t2: {preset: 'aq-count', marks: 6, q: 'A global array <code>Scores : ARRAY[1:8] OF INTEGER</code> holds test scores. Write pseudocode for a function <code>TooManyFails()</code> that takes a pass mark and a limit (both INTEGER), counts the scores below the pass mark, and returns TRUE if that count is greater than the limit, otherwise FALSE.',
+   pts: ['Function header with both parameters and their types, and RETURNS BOOLEAN', 'Counter declared and set to 0 before the loop', 'A loop through every element, 1 to 8', 'An IF comparing each element with the pass mark', 'The counter increased inside the IF', 'After the loop, the count compared with the limit using >', 'RETURN TRUE or FALSE on both paths, and ENDFUNCTION']},
+  t3: {preset: 'aq-report', marks: 6, q: 'A car park has levels 0 to 2 with spaces 1 to 6. <code>Occupied : ARRAY[0:2, 1:6] OF BOOLEAN</code> is TRUE for a taken space. Write a procedure <code>FreeReport()</code> that outputs a header for each level ("ground" for level 0), the number of every free space on that level, and finally the total number of free spaces.',
+   pts: ['Total set to 0 before both loops', 'Outer loop over the levels 0 to 2', 'Header output inside the outer loop, before the inner loop, with "ground" for level 0', 'Inner loop over the spaces 1 to 6', 'Test for a free space with both indexes in the right order', 'Output the space number and add 1 to the total', 'Total output with a message after both loops']},
+  t4: {preset: 'aq-grid', marks: 6, q: 'A global array <code>Box : ARRAY[1:4, 1:4] OF CHAR</code> is used to scramble a 16-character code. Write a procedure <code>FillBox()</code> that takes the code as a STRING, puts it into Box row by row, and outputs Box one row per line. Then write a function <code>ReadColumns()</code> that returns the characters read column by column.',
+   pts: ['Procedure header with one STRING parameter', 'Nested loops with rows outer and columns inner', 'Correct position in the string: (Row − 1) × 4 + Col, or a counter that goes up by 1 each time', 'MID(Text, Position, 1) takes one character', 'The character stored in Box[Row, Col]', 'Each row built into a string and output once, after the inner loop', 'ReadColumns swaps the loops (columns outer) and RETURNs the joined string']},
+  t5: {preset: 'aq-pad', marks: 8, q: 'Write a function <code>GetCode()</code> that asks the user for a code, keeps asking until it has 3 to 12 characters, adds "*" to the end until it is exactly 12 characters long, and returns it.',
+   pts: ['Function header with RETURNS STRING and a local STRING variable', 'A prompt telling the user what to enter', 'INPUT of the code', 'A loop that repeats the input until the code is valid', 'The test uses LENGTH() with both limits joined by AND', 'A loop that runs while the length is under 12', 'One character added each time with &', 'RETURN the padded code']},
+  t6: {preset: 'aq-records', marks: 9, q: 'A library stores, for each book slot, its genre (\'F\' or \'N\'), whether it is large print, and its status ("IN" or "OUT"). (a) Define the record type <code>BookData</code>. [3] (b) The slots are in <code>Shelf : ARRAY[1:2, 1:4] OF BookData</code>. Write pseudocode that inputs a genre and large print (TRUE/FALSE) and outputs the shelf and position of every matching book that is in. [6]',
+   pts: ['(a) TYPE BookData … ENDTYPE', '(a) One DECLARE line per field', '(a) Suitable types: CHAR for the genre, BOOLEAN for large print, STRING for the status', '(b) INPUT both requirements', '(b) Nested loops over both indexes (shelf 1 to 2, position 1 to 4)', '(b) Fields compared with dot notation: Shelf[S, P].Genre', '(b) All conditions joined with AND, including status "IN"', '(b) Output of both indexes for each match', '(b) A message when nothing matches (often a mark)']},
+  t7: {preset: 'aq-random', marks: 6, q: 'Arrays <code>Song : ARRAY[1:8] OF STRING</code> and <code>Mood : ARRAY[1:4] OF STRING</code> may contain empty strings anywhere. Write a procedure <code>PickTwo()</code> that outputs two different random songs and one random mood, never using an empty element.',
+   pts: ['INT(RAND(8)) + 1 (or similar) to make an index from 1 to 8', 'The first pick repeated until the song is not empty', 'The second pick repeated until it is not empty AND different from the first', 'The same method for the mood, with RAND(4)', 'An output message built from the three chosen elements', 'Procedure header and local declarations']},
+  t8: {preset: 'aq-isort', marks: 4, q: 'Using <code>Marks : ARRAY[1:8] OF INTEGER</code> and the identifiers <code>Outer</code>, <code>Slot</code> and <code>Item</code>, write an insertion sort that puts Marks into ascending order. The first line is <code>FOR Outer ← 2 TO 8</code>.',
+   pts: ['Item ← Marks[Outer], and Slot starts at Outer − 1', 'WHILE Slot >= 1 AND Marks[Slot] > Item', 'Inside the loop: Marks[Slot + 1] ← Marks[Slot] and Slot ← Slot − 1', 'After the loop: Marks[Slot + 1] ← Item, then NEXT Outer']}
+};
+const SAVED = store.get('pq') || {};
+const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg>';
+for (const box of document.querySelectorAll('.sheet[data-t]')){
+  const id = box.dataset.t, P = PQ[id], s = SAVED[id] || {};
+  box.innerHTML = `<p class="q"><b>Practice [${P.marks}]</b> ${P.q}</p><textarea aria-label="Your answer" spellcheck="false" placeholder="Write your pseudocode here…">${esc(s.a || '')}</textarea><div class="row"><button class="primary" data-act="show">Show the model answer and mark points</button>${inFrame ? `<button class="go" data-act="run">${play}Run the model answer in the tracer</button>` : ''}</div><div class="ans"${s.open ? '' : ' hidden'}></div>`;
+  if (s.open) reveal(box);
+}
+function reveal(box){
+  const id = box.dataset.t, P = PQ[id], s = SAVED[id] = SAVED[id] || {};
+  s.ticks = s.ticks || [];
+  const got = Math.min(P.marks, s.ticks.filter(Boolean).length);
+  box.querySelector('.ans').hidden = false;
+  box.querySelector('.ans').innerHTML = `<h4 style="color:inherit">Model answer</h4>${code(MODELS[P.preset])}<h4 style="color:inherit">Tick the points your answer makes</h4><ul class="mp">${P.pts.map((t, i) => `<li><label><input type="checkbox" data-i="${i}"${s.ticks[i] ? ' checked' : ''}><span>${esc(t)}</span></label></li>`).join('')}</ul><p class="score">${got} / ${P.marks} marks</p><p class="note">${P.pts.length} points listed, maximum ${P.marks}. Any correct method that does the same job earns the same marks.</p>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.sheet[data-t] button[data-act]'); if (!b) return;
+  const box = b.closest('.sheet'), id = box.dataset.t;
+  if (b.dataset.act === 'run'){ window.parent.postMessage({open: 'tracer', preset: PQ[id].preset}, '*'); return; }
+  SAVED[id] = Object.assign(SAVED[id] || {}, {open: true}); store.set('pq', SAVED); reveal(box);
+});
+document.addEventListener('change', e => {
+  const cb = e.target.closest('.sheet[data-t] input[type=checkbox]'); if (!cb) return;
+  const box = cb.closest('.sheet'), id = box.dataset.t;
+  SAVED[id].ticks[+cb.dataset.i] = cb.checked; store.set('pq', SAVED); reveal(box);
+});
+document.addEventListener('input', e => { const t = e.target.closest('.sheet[data-t] textarea'); if (!t) return; const id = t.closest('.sheet').dataset.t; SAVED[id] = Object.assign(SAVED[id] || {}, {a: t.value}); store.set('pq', SAVED); });
+
+/* ---------- insertion sort passes ---------- */
+{
+  const a = [52, 17, 88, 34, 61, 9, 40, 75], rows = [['Start', a.slice(), -1]];
+  for (let o = 1; o < a.length; o++){ const item = a[o]; let s = o - 1; while (s >= 0 && a[s] > item){ a[s + 1] = a[s]; s--; } a[s + 1] = item; rows.push([`Outer = ${o + 1} (Item ${item})`, a.slice(), s + 1]); }
+  $('passes').innerHTML = `<thead><tr><th>After</th>${a.map((_, i) => `<th style="text-align:center">[${i + 1}]</th>`).join('')}</tr></thead><tbody>${rows.map(([l, v, ins]) => `<tr><td style="text-align:left;font-family:Inter">${l}</td>${v.map((x, i) => `<td class="${i === ins ? 'ins' : ''}">${x}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || !inFrame) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+});
+}
+</script>
+</body>
+</html>

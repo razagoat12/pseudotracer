@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pseudocode tracer</title>
+<meta name="claude:search" content="A step-by-step tracer for Cambridge 9618 pseudocode. Pick a program or type your own, press Run, and step forwards and back while every variable, array and output line updates, like a live trace table. Includes searches, sorts, stacks, queues, linked lists, CASE, functions and string handling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday learning tool: calm, exact, nothing decorative
+   IDEA a debugger's trace sheet: the code on the left, a live state card on the right
+   PICTURE the state card: every variable and array drawn as boxes with indexes, changes outlined as you step
+   COLOUR white ground, black ink, one mint field (#b8f5d0) for state; night is black with mint as ink
+   TYPE Space Grotesk 700 for titles and values, Inter for text, JetBrains Mono for code
+   LAYOUT laptop: title row, then code | mint state field; phone: title, code, state, sticky step bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mute:light-dark(#5a5a5a,#a0a0a0);--rule:light-dark(#e2e2e2,#2a2a2a);--field:light-dark(#b8f5d0,#0e1913);--fink:light-dark(#0a0a0a,#b8f5d0);--cell:light-dark(#fff,#0a0a0a);--cur:light-dark(#b8f5d0,#1c3b2a);--chg:light-dark(#0a0a0a,#b8f5d0);--err:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a5200,#ffc46b);--kw:light-dark(#0a0a0a,#fff);--str:light-dark(#2e6b47,#8fe0b0);--com:light-dark(#8a8a8a,#777)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{padding-top:clamp(18px,2.6vw,32px);padding-bottom:16px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;max-width:1400px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,button,textarea{font:inherit;color:inherit}
+select{font-size:16px;height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);max-width:100%}
+button{height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--chg);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--bg)}
+button.primary:hover{background:color-mix(in srgb,var(--ink) 82%,var(--bg))}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);max-width:1400px;margin:0 auto;padding-bottom:28px}
+.codecol{padding:0 24px 0 0;display:flex;flex-direction:column;gap:16px}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:3px solid var(--ink);padding-top:10px}
+h2,h3{font:700 17px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}
+h3 small{font:400 14px Inter,sans-serif;color:var(--mute)}
+.lang{font:600 12px Inter,sans-serif;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:2px}
+#status{font-size:14px;color:var(--mute);text-align:right}
+#status.w{color:var(--warn)}
+.code,#editor{font:14.5px/1.7 "JetBrains Mono",ui-monospace,Consolas,monospace;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg)}
+.code{position:relative;max-height:min(64vh,640px);overflow:auto;padding:8px 0;margin-top:10px}
+.ln{display:grid;grid-template-columns:3.2em 3.4em minmax(0,1fr);cursor:pointer;border-left:4px solid transparent}
+.ln:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.ln .no{color:var(--mute);text-align:right;padding-right:10px;user-select:none}
+.ln .cnt{color:var(--mute);font-size:12px;text-align:right;padding-right:10px;user-select:none;white-space:nowrap}
+.ln code{font:inherit;white-space:pre;padding-right:12px}
+.ln.cur{background:var(--cur);border-left-color:var(--ink)}
+.ln.cur .no,.ln.cur .cnt{color:var(--ink);font-weight:600}
+.ln.prev{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent)}
+.ln.bad{background:color-mix(in srgb,var(--err) 18%,transparent);border-left-color:var(--err)}
+.k{font-weight:600;color:var(--kw)}.s{color:var(--str)}.c{color:var(--com);font-style:italic}.n{color:var(--str)}
+#editor{width:100%;min-height:min(64vh,520px);padding:12px 14px;resize:vertical;tab-size:4;white-space:pre;overflow:auto;margin-top:10px}
+#stdin{width:100%;min-height:100px;font:15px/1.6 "JetBrains Mono",ui-monospace,monospace;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);resize:vertical;margin-top:8px}
+
+.field{background:var(--field);color:var(--fink);border-radius:14px;padding:18px clamp(16px,2vw,24px) 22px;display:flex;flex-direction:column;gap:16px;align-self:start}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--field)}
+.ctl button{width:44px;padding:0;display:grid;place-items:center;border-color:var(--fink);background:var(--cell);color:var(--ink)}
+.ctl button svg{width:18px;height:18px;fill:currentColor}
+.ctl .count{font:700 15px "Space Grotesk",Inter,sans-serif;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1 1 100%;accent-color:var(--fink);height:28px;margin:0}
+.what .hint{display:block;margin-top:6px;color:var(--mute);font-size:14.5px}
+.what{margin:0;font-size:16px;min-height:3.1em;padding:12px 14px;background:var(--cell);color:var(--ink);border-radius:10px;border:1.5px solid var(--fink)}
+.what b{font-family:"JetBrains Mono",monospace;font-weight:600}
+.what .e{color:var(--err);font-weight:600}
+.frame h3{margin-bottom:10px}
+.vars{display:grid;gap:10px}
+.var{background:var(--cell);color:var(--ink);border-radius:10px;padding:10px 12px;border:1.5px solid transparent;display:grid;grid-template-columns:minmax(5.5em,max-content) minmax(0,1fr);gap:4px 14px;align-items:center}
+.var.chg{border-color:var(--chg)}
+.var.new{border-style:dashed;border-color:var(--chg)}
+.vn{font:600 15px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.ty{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+.big{font:700 26px/1.1 "Space Grotesk",Inter,sans-serif;overflow-wrap:anywhere}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:2.6em;border:1.5px solid var(--rule);border-radius:6px;padding:3px 7px 1px}
+.cell.chg{border-color:var(--chg);background:var(--cur)}
+.cv{font:600 14px "JetBrains Mono",monospace;white-space:nowrap}
+.ix{font-size:12px;color:var(--mute);line-height:1.3}
+.more,.empty{font-size:13px;color:var(--mute);align-self:center;padding:0 6px}
+.gridwrap{overflow-x:auto}
+table.grid{border-collapse:collapse;font:600 14px "JetBrains Mono",monospace}
+table.grid th{font:400 12px Inter,sans-serif;color:var(--mute);padding:2px 6px}
+table.grid td{border:1.5px solid var(--rule);padding:3px 8px;text-align:center;white-space:nowrap}
+table.grid td.chg{border-color:var(--chg);background:var(--cur)}
+.none{margin:0;font-size:14px;opacity:.8}
+.outbox pre{margin:8px 0 0;min-height:3em;max-height:220px;overflow:auto;background:var(--cell);color:var(--ink);border-radius:10px;padding:10px 12px;font:15px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.total{font-size:14px;margin:0;opacity:.85}
+footer{max-width:1400px;margin:0 auto;padding-bottom:40px;color:var(--mute);font-size:14px}
+footer p{margin:4px 0;max-width:90ch}
+footer code{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--ink)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:20px}.codecol{padding:0}.code{max-height:46vh}.ctl{position:sticky;bottom:0;z-index:2;padding:10px 0;border-top:1.5px solid var(--fink)}}
+@media(prefers-reduced-motion:no-preference){.var.chg,.cell.chg{transition:border-color .2s,background .2s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1>Pseudocode tracer</h1>
+    <p>Step through Cambridge 9618 pseudocode one line at a time and watch every variable and array change, like a trace table that fills itself in. Click any code line to jump to the next time it runs.</p>
+  </div>
+  <div class="tools">
+    <select id="preset" aria-label="Program">
+      <optgroup label="Array exam questions">
+        <option value="aq-count">Count matches, return BOOLEAN</option>
+        <option value="aq-report">Nested-loop report with headers</option>
+        <option value="aq-grid">String into a 2D grid and back</option>
+        <option value="aq-pad">Validate a length, then pad</option>
+        <option value="aq-records">Records in a 2D array, search</option>
+        <option value="aq-random">Random picks, skip empty elements</option>
+        <option value="aq-isort">Insertion sort, given identifiers</option>
+      </optgroup>
+      <optgroup label="Data structures and algorithms">
+        <option value="ps-stack">Stack: Push and Pop</option>
+        <option value="ps-queue">Circular queue</option>
+        <option value="ps-linear">Linear search</option>
+        <option value="ps-binary">Binary search</option>
+        <option value="ps-bubble">Bubble sort</option>
+        <option value="ps-grades">Grades with CASE</option>
+        <option value="ps-blank">Your own pseudocode</option>
+      </optgroup>
+      <optgroup label="Arrays and bubble sort">
+        <option value="rv-bestpos">Highest mark and its name</option>
+        <option value="rv-total">Total, count and average</option>
+        <option value="rv-search">Linear search with a flag</option>
+        <option value="rv-insert">Insert into a sorted array</option>
+        <option value="rv-delete">Delete by shifting left</option>
+        <option value="rv-reverse">Reverse in place</option>
+        <option value="rv-freq">Frequency count</option>
+        <option value="rv-grid">2D rows and columns</option>
+        <option value="rv-bubble-b">Bubble sort with counters</option>
+        <option value="rv-parallel">Parallel bubble sort</option>
+        <option value="rv-names">Sort names, keep scores</option>
+        <option value="rv-bug">Spot the bug: no temp</option>
+        <option value="rv-mystery">Mystery algorithms</option>
+        <option value="rv-issorted">IsSorted function</option>
+      </optgroup>
+      <optgroup label="Rapid revision">
+        <option value="rv-numloop">Trace table: Num and Total</option>
+        <option value="rv-digits">Digit sum with DIV and MOD</option>
+        <option value="rv-chart">Structure chart to code</option>
+        <option value="rv-functions">Functions and RETURN</option>
+        <option value="rv-strings">String functions</option>
+        <option value="rv-linked">Linked list in two arrays</option>
+      </optgroup>
+    </select>
+    <button id="edit">Edit code</button>
+    <button id="run" class="primary">Run and trace</button>
+  </div>
+</header>
+<main class="band">
+  <section class="codecol">
+    <div>
+      <div class="phead"><h2><span id="fname">stack</span><span class="lang" id="langtag">Pseudocode</span></h2><span id="status">Ready</span></div>
+      <div id="codeview" class="code" role="list"></div>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" hidden aria-label="Code editor"></textarea>
+    </div>
+    <div>
+      <h3>Input <small id="inname"></small></h3>
+      <textarea id="stdin" spellcheck="false" aria-label="Input"></textarea>
+    </div>
+  </section>
+  <section class="field" aria-label="Program state">
+    <div class="ctl">
+      <button id="first" title="First step (Home)" aria-label="First step"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="prev" title="Back (left arrow)" aria-label="Back one step"><svg viewBox="0 0 24 24"><path d="M17 5v14L6 12z"/></svg></button>
+      <button id="play" title="Play / pause (space)" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 5v14l12-7z"/></svg></button>
+      <button id="next" title="Next (right arrow)" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></button>
+      <button id="last" title="Last step (End)" aria-label="Last step"><svg viewBox="0 0 24 24"><path d="M4 5v14l11-7zM16 5h2v14h-2z"/></svg></button>
+      <span class="count" id="count">Step 0 of 0</span>
+      <input type="range" id="slider" min="0" max="0" value="0" aria-label="Step">
+    </div>
+    <p class="what" id="what">Pick a program above, or press Edit code to write your own, then Run and trace.</p>
+    <div id="frames"></div>
+    <div class="outbox"><h3>Output <small id="outname"></small></h3><pre id="out"></pre></div>
+    <p class="total" id="total"></p>
+  </section>
+</main>
+<footer class="band">
+  <p>Pseudocode supported: <code>DECLARE</code> (including 1D and 2D <code>ARRAY</code>s with any lower bound), <code>CONSTANT</code>, <code>←</code>, <code>INPUT</code>, <code>OUTPUT</code>, <code>IF</code> / <code>ELSE</code> / <code>ENDIF</code>, <code>CASE OF</code> with <code>TO</code> ranges and <code>OTHERWISE</code>, <code>FOR</code> … <code>STEP</code> / <code>NEXT</code>, <code>WHILE</code> / <code>ENDWHILE</code>, <code>REPEAT</code> / <code>UNTIL</code>, <code>PROCEDURE</code>, <code>FUNCTION</code> … <code>RETURNS</code>, <code>CALL</code>, <code>RETURN</code>, <code>AND</code> <code>OR</code> <code>NOT</code> <code>MOD</code> <code>DIV</code> <code>&amp;</code>, the 9618 string and number functions (<code>LENGTH</code>, <code>MID</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>UCASE</code>, <code>LCASE</code>, <code>INT</code>, <code>RAND</code>, <code>NUM_TO_STR</code>, <code>STR_TO_NUM</code>, <code>ASC</code>, <code>CHR</code>), and <code>OPENFILE</code> / <code>READFILE</code> / <code>WRITEFILE</code> / <code>EOF</code>, where a file being read takes its lines from the Input box.</p>
+  <p><code>BYREF</code> parameters pass the variable itself, so a change inside the procedure changes the caller's variable; <code>BYVAL</code> (the default) passes a copy. Variables are type-checked the way an examiner would expect: a REAL cannot go into an INTEGER, and <code>&amp;</code> only joins STRINGs. Records work too: define one with <code>TYPE</code> … <code>ENDTYPE</code>, declare variables or arrays of it, and use <code>Name.Field</code> or <code>Array[i].Field</code>. Pointer types are not supported. Declared variables start at 0, 0.0, "" or FALSE so they appear straight away.</p>
+  <p>Everything runs inside this page: nothing is downloaded or sent anywhere, and your edited code is remembered on this device. A run stops after 5,000 steps.</p>
+</footer>
+
+<script>
+{
+/* ---------- programs ---------- */
+const PRESETS = {
+
+  'aq-count': {lang: 'ps', file: 'Count matches, return BOOLEAN', input: '', start: 0, code:
+`// Scores holds 8 test scores (an exam version might hold 150)
+DECLARE Scores : ARRAY[1:8] OF INTEGER
+
+FUNCTION TooManyFails(PassMark : INTEGER, Limit : INTEGER) RETURNS BOOLEAN
+   DECLARE Count, Index : INTEGER
+   Count ← 0
+   FOR Index ← 1 TO 8
+      IF Scores[Index] < PassMark THEN
+         Count ← Count + 1
+      ENDIF
+   NEXT Index
+   IF Count > Limit THEN
+      RETURN TRUE
+   ELSE
+      RETURN FALSE
+   ENDIF
+ENDFUNCTION
+
+// test data
+Scores[1] ← 45
+Scores[2] ← 72
+Scores[3] ← 38
+Scores[4] ← 90
+Scores[5] ← 51
+Scores[6] ← 29
+Scores[7] ← 66
+Scores[8] ← 40
+OUTPUT TooManyFails(50, 3)
+OUTPUT TooManyFails(50, 4)
+`},
+  'aq-report': {lang: 'ps', file: 'Nested-loop report with headers', input: '', start: 0, code:
+`// A car park has levels 0 to 2 with 6 spaces on each level
+DECLARE Occupied : ARRAY[0:2, 1:6] OF BOOLEAN
+DECLARE L, S : INTEGER
+
+PROCEDURE FreeReport()
+   DECLARE Level, Space, Total : INTEGER
+   Total ← 0
+   FOR Level ← 0 TO 2
+      IF Level = 0 THEN
+         OUTPUT "Level: ground"
+      ELSE
+         OUTPUT "Level: ", Level
+      ENDIF
+      FOR Space ← 1 TO 6
+         IF Occupied[Level, Space] = FALSE THEN
+            OUTPUT "Space ", Space
+            Total ← Total + 1
+         ENDIF
+      NEXT Space
+   NEXT Level
+   OUTPUT Total, " spaces are free"
+ENDPROCEDURE
+
+// test data: fill every space, then free three
+FOR L ← 0 TO 2
+   FOR S ← 1 TO 6
+      Occupied[L, S] ← TRUE
+   NEXT S
+NEXT L
+Occupied[0, 2] ← FALSE
+Occupied[0, 5] ← FALSE
+Occupied[2, 1] ← FALSE
+CALL FreeReport()
+`},
+  'aq-grid': {lang: 'ps', file: 'String into a 2D grid and back', input: '', start: 0, code:
+`// Fill a 4 x 4 grid row by row, then read it column by column
+DECLARE Box : ARRAY[1:4, 1:4] OF CHAR
+
+PROCEDURE FillBox(Text : STRING)
+   DECLARE Row, Col : INTEGER
+   DECLARE Line : STRING
+   FOR Row ← 1 TO 4
+      Line ← ""
+      FOR Col ← 1 TO 4
+         Box[Row, Col] ← MID(Text, (Row - 1) * 4 + Col, 1)
+         Line ← Line & Box[Row, Col]
+      NEXT Col
+      OUTPUT Line
+   NEXT Row
+ENDPROCEDURE
+
+FUNCTION ReadColumns() RETURNS STRING
+   DECLARE Row, Col : INTEGER
+   DECLARE Result : STRING
+   Result ← ""
+   FOR Col ← 1 TO 4
+      FOR Row ← 1 TO 4
+         Result ← Result & Box[Row, Col]
+      NEXT Row
+   NEXT Col
+   RETURN Result
+ENDFUNCTION
+
+CALL FillBox("MEETATNOONBYLAKE")
+OUTPUT ReadColumns()
+`},
+  'aq-pad': {lang: 'ps', file: 'Validate a length, then pad', input: 'ab\nthiscodeistoolong\ncat7\n', start: 0, code:
+`FUNCTION GetCode() RETURNS STRING
+   DECLARE Code : STRING
+   REPEAT
+      OUTPUT "Enter a code of 3 to 12 characters"
+      INPUT Code
+   UNTIL LENGTH(Code) >= 3 AND LENGTH(Code) <= 12
+   WHILE LENGTH(Code) < 12
+      Code ← Code & "*"
+   ENDWHILE
+   RETURN Code
+ENDFUNCTION
+
+OUTPUT GetCode()
+`},
+  'aq-records': {lang: 'ps', file: 'Records in a 2D array, search', input: 'F\nTRUE\n', start: 0, code:
+`TYPE BookData
+   DECLARE Genre : CHAR        // 'F' fiction, 'N' non-fiction
+   DECLARE Large : BOOLEAN     // large print?
+   DECLARE Status : STRING     // "IN" or "OUT"
+ENDTYPE
+
+// 2 shelves, 4 positions on each shelf
+DECLARE Shelf : ARRAY[1:2, 1:4] OF BookData
+DECLARE WantGenre : CHAR
+DECLARE WantLarge, Found : BOOLEAN
+DECLARE S, P : INTEGER
+
+// test data: every slot non-fiction, normal print, in
+FOR S ← 1 TO 2
+   FOR P ← 1 TO 4
+      Shelf[S, P].Genre ← 'N'
+      Shelf[S, P].Large ← FALSE
+      Shelf[S, P].Status ← "IN"
+   NEXT P
+NEXT S
+Shelf[1, 3].Genre ← 'F'
+Shelf[2, 2].Genre ← 'F'
+Shelf[2, 2].Large ← TRUE
+Shelf[2, 4].Genre ← 'F'
+Shelf[2, 4].Large ← TRUE
+Shelf[2, 4].Status ← "OUT"
+
+OUTPUT "Genre F/N ?"
+INPUT WantGenre
+OUTPUT "Large print TRUE/FALSE ?"
+INPUT WantLarge
+Found ← FALSE
+OUTPUT "Matching shelf and position:"
+FOR S ← 1 TO 2
+   FOR P ← 1 TO 4
+      IF Shelf[S, P].Genre = WantGenre AND Shelf[S, P].Large = WantLarge AND Shelf[S, P].Status = "IN" THEN
+         OUTPUT S, "   ", P
+         Found ← TRUE
+      ENDIF
+   NEXT P
+NEXT S
+IF NOT Found THEN
+   OUTPUT "No match"
+ENDIF
+`},
+  'aq-random': {lang: 'ps', file: 'Random picks, skip empty elements', input: '', start: 0, code:
+`// Unused elements hold "" and can be anywhere in the array
+DECLARE Song : ARRAY[1:8] OF STRING
+DECLARE Mood : ARRAY[1:4] OF STRING
+
+PROCEDURE PickTwo()
+   DECLARE First, Second, M : INTEGER
+   REPEAT
+      First ← INT(RAND(8)) + 1
+   UNTIL Song[First] <> ""
+   REPEAT
+      Second ← INT(RAND(8)) + 1
+   UNTIL Song[Second] <> "" AND Second <> First
+   REPEAT
+      M ← INT(RAND(4)) + 1
+   UNTIL Mood[M] <> ""
+   OUTPUT "Tonight: ", Song[First], " then ", Song[Second], " (", Mood[M], ")"
+ENDPROCEDURE
+
+Song[1] ← "Rain"
+Song[3] ← "Comet"
+Song[4] ← "Harbour"
+Song[7] ← "Lanterns"
+Mood[2] ← "calm"
+Mood[4] ← "upbeat"
+CALL PickTwo()
+`},
+  'aq-isort': {lang: 'ps', file: 'Insertion sort, given identifiers', input: '', start: 0, code:
+`DECLARE Marks : ARRAY[1:8] OF INTEGER
+DECLARE Outer, Slot, Item : INTEGER
+DECLARE Line : STRING
+
+Marks[1] ← 52
+Marks[2] ← 17
+Marks[3] ← 88
+Marks[4] ← 34
+Marks[5] ← 61
+Marks[6] ← 9
+Marks[7] ← 40
+Marks[8] ← 75
+
+FOR Outer ← 2 TO 8
+   Item ← Marks[Outer]
+   Slot ← Outer - 1
+   WHILE Slot >= 1 AND Marks[Slot] > Item
+      Marks[Slot + 1] ← Marks[Slot]
+      Slot ← Slot - 1
+   ENDWHILE
+   Marks[Slot + 1] ← Item
+NEXT Outer
+
+Line ← ""
+FOR Outer ← 1 TO 8
+   Line ← Line & NUM_TO_STR(Marks[Outer]) & " "
+NEXT Outer
+OUTPUT Line
+`},
+  'ps-stack': {lang: 'ps', file: 'Stack: Push and Pop', input: '', start: 0, code:
+`// A stack held in an array, with a pointer to the top item
+DECLARE Stack : ARRAY[0:5] OF INTEGER
+DECLARE TopPointer : INTEGER
+DECLARE Item : INTEGER
+CONSTANT Size = 6
+
+PROCEDURE Push(NewItem : INTEGER)
+   IF TopPointer = Size - 1 THEN
+      OUTPUT "Stack full"
+   ELSE
+      TopPointer ← TopPointer + 1
+      Stack[TopPointer] ← NewItem
+   ENDIF
+ENDPROCEDURE
+
+FUNCTION Pop() RETURNS INTEGER
+   DECLARE Value : INTEGER
+   IF TopPointer = -1 THEN
+      OUTPUT "Stack empty"
+      RETURN -1
+   ENDIF
+   Value ← Stack[TopPointer]
+   TopPointer ← TopPointer - 1
+   RETURN Value
+ENDFUNCTION
+
+TopPointer ← -1
+CALL Push(12)
+CALL Push(7)
+CALL Push(31)
+Item ← Pop()
+OUTPUT "Popped ", Item
+CALL Push(5)
+OUTPUT "Top item is now ", Stack[TopPointer]
+`},
+  'ps-queue': {lang: 'ps', file: 'Circular queue', input: '', start: 0, code:
+`// A circular queue: the pointers wrap round with MOD
+DECLARE Queue : ARRAY[0:4] OF STRING
+DECLARE FrontPointer, RearPointer, NumberInQueue : INTEGER
+CONSTANT Size = 5
+
+PROCEDURE Enqueue(Item : STRING)
+   IF NumberInQueue = Size THEN
+      OUTPUT "Queue full"
+   ELSE
+      RearPointer ← (RearPointer + 1) MOD Size
+      Queue[RearPointer] ← Item
+      NumberInQueue ← NumberInQueue + 1
+   ENDIF
+ENDPROCEDURE
+
+FUNCTION Dequeue() RETURNS STRING
+   DECLARE Item : STRING
+   IF NumberInQueue = 0 THEN
+      RETURN "Queue empty"
+   ENDIF
+   Item ← Queue[FrontPointer]
+   FrontPointer ← (FrontPointer + 1) MOD Size
+   NumberInQueue ← NumberInQueue - 1
+   RETURN Item
+ENDFUNCTION
+
+FrontPointer ← 0
+RearPointer ← -1
+NumberInQueue ← 0
+CALL Enqueue("Ali")
+CALL Enqueue("Sara")
+CALL Enqueue("Omar")
+OUTPUT "Served ", Dequeue()
+CALL Enqueue("Hina")
+CALL Enqueue("Zain")
+CALL Enqueue("Bilal")
+OUTPUT "Served ", Dequeue()
+`},
+  'ps-linear': {lang: 'ps', file: 'Linear search', input: 'Omar\n', start: 0, code:
+`DECLARE Names : ARRAY[1:6] OF STRING
+DECLARE Target : STRING
+DECLARE Index : INTEGER
+DECLARE Found : BOOLEAN
+
+Names[1] ← "Ayesha"
+Names[2] ← "Bilal"
+Names[3] ← "Fatima"
+Names[4] ← "Hamza"
+Names[5] ← "Omar"
+Names[6] ← "Zara"
+
+INPUT Target
+Found ← FALSE
+Index ← 1
+WHILE Found = FALSE AND Index <= 6 DO
+   IF Names[Index] = Target THEN
+      Found ← TRUE
+   ELSE
+      Index ← Index + 1
+   ENDIF
+ENDWHILE
+
+IF Found = TRUE THEN
+   OUTPUT Target, " found at position ", Index
+ELSE
+   OUTPUT Target, " is not in the list"
+ENDIF
+`},
+  'ps-binary': {lang: 'ps', file: 'Binary search', input: '43\n', start: 0, code:
+`// The list must already be sorted
+DECLARE List : ARRAY[1:8] OF INTEGER
+DECLARE Target, Low, High, Mid : INTEGER
+DECLARE Found : BOOLEAN
+DECLARE i : INTEGER
+
+FOR i ← 1 TO 8
+   List[i] ← i * i - i + 1
+NEXT i
+
+INPUT Target
+Low ← 1
+High ← 8
+Found ← FALSE
+WHILE Low <= High AND NOT Found
+   Mid ← (Low + High) DIV 2
+   IF List[Mid] = Target THEN
+      Found ← TRUE
+   ELSE
+      IF List[Mid] < Target THEN
+         Low ← Mid + 1
+      ELSE
+         High ← Mid - 1
+      ENDIF
+   ENDIF
+ENDWHILE
+
+IF Found THEN
+   OUTPUT Target, " found at index ", Mid
+ELSE
+   OUTPUT Target, " not found"
+ENDIF
+`},
+  'ps-bubble': {lang: 'ps', file: 'Bubble sort', input: '', start: 0, code:
+`DECLARE Scores : ARRAY[1:6] OF INTEGER
+DECLARE i, Temp, Last : INTEGER
+DECLARE Swapped : BOOLEAN
+
+Scores[1] ← 42
+Scores[2] ← 17
+Scores[3] ← 8
+Scores[4] ← 35
+Scores[5] ← 23
+Scores[6] ← 11
+
+Last ← 5
+REPEAT
+   Swapped ← FALSE
+   FOR i ← 1 TO Last
+      IF Scores[i] > Scores[i + 1] THEN
+         Temp ← Scores[i]
+         Scores[i] ← Scores[i + 1]
+         Scores[i + 1] ← Temp
+         Swapped ← TRUE
+      ENDIF
+   NEXT i
+   Last ← Last - 1
+UNTIL Swapped = FALSE OR Last = 0
+
+FOR i ← 1 TO 6
+   OUTPUT Scores[i]
+NEXT i
+`},
+  'ps-grades': {lang: 'ps', file: 'Grades with CASE', input: '3\n92\n76\n58\n', start: 0, code:
+`DECLARE Count, Mark, i : INTEGER
+DECLARE Grade : CHAR
+
+INPUT Count
+FOR i ← 1 TO Count
+   INPUT Mark
+   CASE OF Mark
+      90 TO 100 : Grade ← 'A'
+      80 TO 89 : Grade ← 'B'
+      70 TO 79 : Grade ← 'C'
+      60 TO 69 : Grade ← 'D'
+      OTHERWISE : Grade ← 'U'
+   ENDCASE
+   OUTPUT "Mark ", Mark, " is grade ", Grade
+NEXT i
+`},
+  'ps-blank': {lang: 'ps', file: 'Your own pseudocode', input: '4\n12\n7\n30\n5\n', start: 0, code:
+`DECLARE Count, Number, Total, i : INTEGER
+DECLARE Average : REAL
+
+INPUT Count
+Total ← 0
+FOR i ← 1 TO Count
+   INPUT Number
+   Total ← Total + Number
+NEXT i
+Average ← Total / Count
+OUTPUT "Total: ", Total
+OUTPUT "Average: ", Average
+`},
+
+  'rv-bestpos': {lang: 'ps', file: 'Highest mark and its name', input: '', start: 0, code:
+`// Parallel arrays: the same index is the same student
+DECLARE Names : ARRAY[1:3] OF STRING
+DECLARE Marks : ARRAY[1:3] OF INTEGER
+DECLARE BestPos, i, n : INTEGER
+
+Names[1] ← "Ali"
+Names[2] ← "Bea"
+Names[3] ← "Cy"
+Marks[1] ← 60
+Marks[2] ← 85
+Marks[3] ← 70
+n ← 3
+
+BestPos ← 1                 // item 1 is the best so far (not 0)
+FOR i ← 2 TO n              // so the loop starts at 2
+   IF Marks[i] > Marks[BestPos] THEN
+      BestPos ← i
+   ENDIF
+NEXT i
+OUTPUT Names[BestPos], " has the highest mark, ", Marks[BestPos]
+`},
+  'rv-total': {lang: 'ps', file: 'Total, count and average', input: '', start: 0, code:
+`DECLARE Marks : ARRAY[1:4] OF INTEGER
+DECLARE Total, Count, i, n : INTEGER
+DECLARE Average : REAL
+
+Marks[1] ← 12
+Marks[2] ← 7
+Marks[3] ← 20
+Marks[4] ← 5
+n ← 4
+
+Total ← 0
+Count ← 0
+FOR i ← 1 TO n
+   Total ← Total + Marks[i]
+   IF Marks[i] > 10 THEN
+      Count ← Count + 1
+   ENDIF
+NEXT i
+Average ← Total / n
+OUTPUT "Total ", Total
+OUTPUT "Count over 10: ", Count
+OUTPUT "Average ", Average
+`},
+  'rv-search': {lang: 'ps', file: 'Linear search with a flag', input: '21\n', start: 0, code:
+`DECLARE Data : ARRAY[1:5] OF INTEGER
+DECLARE Target, i, n : INTEGER
+DECLARE Found : BOOLEAN
+
+Data[1] ← 14
+Data[2] ← 8
+Data[3] ← 21
+Data[4] ← 8
+Data[5] ← 3
+n ← 5
+
+INPUT Target
+Found ← FALSE
+i ← 1
+WHILE i <= n AND Found = FALSE
+   IF Data[i] = Target THEN
+      Found ← TRUE           // i now holds the answer, so do not move it
+   ELSE
+      i ← i + 1
+   ENDIF
+ENDWHILE
+IF Found = TRUE THEN
+   OUTPUT "Found at position ", i
+ELSE
+   OUTPUT "Not found"
+ENDIF
+`},
+  'rv-insert': {lang: 'ps', file: 'Insert into a sorted array', input: '25\n', start: 0, code:
+`DECLARE Data : ARRAY[1:10] OF INTEGER
+DECLARE Value, p, i, n : INTEGER
+
+Data[1] ← 10
+Data[2] ← 20
+Data[3] ← 30
+Data[4] ← 40
+n ← 4
+INPUT Value
+
+// Step 1: find the position
+p ← 1
+WHILE p <= n AND Data[p] < Value
+   p ← p + 1
+ENDWHILE
+// Step 2: shift from the BACK so nothing is overwritten
+FOR i ← n TO p STEP -1
+   Data[i + 1] ← Data[i]
+NEXT i
+// Step 3: place the value and update n
+Data[p] ← Value
+n ← n + 1
+
+FOR i ← 1 TO n
+   OUTPUT Data[i]
+NEXT i
+`},
+  'rv-delete': {lang: 'ps', file: 'Delete by shifting left', input: '', start: 0, code:
+`DECLARE Data : ARRAY[1:5] OF INTEGER
+DECLARE p, i, n : INTEGER
+
+Data[1] ← 10
+Data[2] ← 20
+Data[3] ← 30
+Data[4] ← 40
+Data[5] ← 50
+n ← 5
+p ← 3
+
+// Work from the FRONT. The last copy reads Data[n], so stop at n - 1
+FOR i ← p TO n - 1
+   Data[i] ← Data[i + 1]
+NEXT i
+n ← n - 1
+
+FOR i ← 1 TO n
+   OUTPUT Data[i]
+NEXT i
+OUTPUT "n is now ", n
+`},
+  'rv-reverse': {lang: 'ps', file: 'Reverse in place', input: '', start: 0, code:
+`DECLARE Data : ARRAY[1:5] OF INTEGER
+DECLARE i, n, temp : INTEGER
+
+FOR i ← 1 TO 5
+   Data[i] ← i
+NEXT i
+n ← 5
+
+// Only go to halfway, or every pair is swapped back again
+FOR i ← 1 TO n DIV 2
+   temp ← Data[i]
+   Data[i] ← Data[n - i + 1]
+   Data[n - i + 1] ← temp
+NEXT i
+
+FOR i ← 1 TO n
+   OUTPUT Data[i]
+NEXT i
+`},
+  'rv-freq': {lang: 'ps', file: 'Frequency count', input: '', start: 0, code:
+`DECLARE Values : ARRAY[1:6] OF INTEGER
+DECLARE Freq : ARRAY[1:5] OF INTEGER
+DECLARE i, n : INTEGER
+
+Values[1] ← 2
+Values[2] ← 4
+Values[3] ← 2
+Values[4] ← 1
+Values[5] ← 4
+Values[6] ← 2
+n ← 6
+
+FOR i ← 1 TO 5
+   Freq[i] ← 0                // every counter starts at 0
+NEXT i
+FOR i ← 1 TO n
+   Freq[Values[i]] ← Freq[Values[i]] + 1   // the value is the index
+NEXT i
+
+FOR i ← 1 TO 5
+   OUTPUT i, " appears ", Freq[i], " times"
+NEXT i
+`},
+  'rv-grid': {lang: 'ps', file: '2D rows and columns', input: '', start: 0, code:
+`DECLARE Grid : ARRAY[1:3, 1:4] OF INTEGER
+DECLARE r, c, RowTotal, GrandTotal, Max : INTEGER
+
+Grid[1, 1] ← 70
+Grid[1, 2] ← 55
+Grid[1, 3] ← 80
+Grid[1, 4] ← 65
+Grid[2, 1] ← 90
+Grid[2, 2] ← 85
+Grid[2, 3] ← 75
+Grid[2, 4] ← 95
+Grid[3, 1] ← 40
+Grid[3, 2] ← 60
+Grid[3, 3] ← 50
+Grid[3, 4] ← 45
+
+GrandTotal ← 0
+FOR r ← 1 TO 3                // rows outside for row results
+   RowTotal ← 0                // reset for EVERY row
+   FOR c ← 1 TO 4
+      RowTotal ← RowTotal + Grid[r, c]
+   NEXT c
+   OUTPUT "Row ", r, " total ", RowTotal, ", average ", RowTotal / 4
+   GrandTotal ← GrandTotal + RowTotal
+NEXT r
+OUTPUT "Grand total ", GrandTotal
+
+FOR c ← 1 TO 4                // columns outside for column results
+   Max ← Grid[1, c]            // start from row 1, not from 0
+   FOR r ← 2 TO 3
+      IF Grid[r, c] > Max THEN
+         Max ← Grid[r, c]
+      ENDIF
+   NEXT r
+   OUTPUT "Column ", c, " maximum ", Max
+NEXT c
+`},
+  'rv-bubble-b': {lang: 'ps', file: 'Bubble sort, Version B with counters', input: '', start: 0, code:
+`DECLARE Marks : ARRAY[1:4] OF INTEGER
+DECLARE i, j, n, Top, temp : INTEGER
+DECLARE Passes, Swaps, Comparisons : INTEGER
+DECLARE NoSwaps : BOOLEAN
+DECLARE Line : STRING
+
+Marks[1] ← 3
+Marks[2] ← 9
+Marks[3] ← 4
+Marks[4] ← 7
+n ← 4
+Top ← n
+Passes ← 0
+Swaps ← 0
+Comparisons ← 0
+
+REPEAT
+   Passes ← Passes + 1
+   NoSwaps ← TRUE                     // start of pass: assume nothing moves
+   FOR i ← 1 TO Top - 1
+      Comparisons ← Comparisons + 1
+      IF Marks[i] < Marks[i + 1] THEN  // highest first
+         temp ← Marks[i]
+         Marks[i] ← Marks[i + 1]
+         Marks[i + 1] ← temp
+         Swaps ← Swaps + 1
+         NoSwaps ← FALSE              // a swap happened
+      ENDIF
+   NEXT i
+   Line ← "After pass " & NUM_TO_STR(Passes) & ":"
+   FOR j ← 1 TO n
+      Line ← Line & " " & NUM_TO_STR(Marks[j])
+   NEXT j
+   OUTPUT Line
+   Top ← Top - 1                      // last item is now in place
+UNTIL NoSwaps = TRUE OR Top = 0
+
+OUTPUT Passes, " passes, ", Comparisons, " comparisons, ", Swaps, " swaps"
+`},
+  'rv-parallel': {lang: 'ps', file: 'Parallel bubble sort (Q1)', input: '', start: 0, code:
+`DECLARE Names : ARRAY[1:4] OF STRING
+DECLARE Marks : ARRAY[1:4] OF INTEGER
+DECLARE i, Top, tempMark, Swaps : INTEGER
+DECLARE tempName : STRING
+DECLARE NoSwaps : BOOLEAN
+
+Names[1] ← "Ali"
+Names[2] ← "Bea"
+Names[3] ← "Cy"
+Names[4] ← "Dee"
+Marks[1] ← 72
+Marks[2] ← 90
+Marks[3] ← 65
+Marks[4] ← 90
+
+Top ← 4
+Swaps ← 0
+REPEAT
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Marks[i] < Marks[i + 1] THEN   // strict <, so equal marks keep their order
+         tempMark ← Marks[i]
+         Marks[i] ← Marks[i + 1]
+         Marks[i + 1] ← tempMark
+         tempName ← Names[i]             // move the name with its mark
+         Names[i] ← Names[i + 1]
+         Names[i + 1] ← tempName
+         Swaps ← Swaps + 1
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0
+
+FOR i ← 1 TO 4
+   OUTPUT Names[i], " ", Marks[i]
+NEXT i
+OUTPUT Swaps, " swaps"
+`},
+  'rv-names': {lang: 'ps', file: 'Sort by name, keep scores (A5)', input: '', start: 0, code:
+`DECLARE Names : ARRAY[1:4] OF STRING
+DECLARE Scores : ARRAY[1:4] OF INTEGER
+DECLARE i, Top, tempScore, Swaps, Passes : INTEGER
+DECLARE tempName : STRING
+DECLARE NoSwaps : BOOLEAN
+
+Names[1] ← "Zara"
+Names[2] ← "Omar"
+Names[3] ← "Hina"
+Names[4] ← "Bilal"
+Scores[1] ← 55
+Scores[2] ← 80
+Scores[3] ← 62
+Scores[4] ← 91
+
+Top ← 4
+Swaps ← 0
+Passes ← 0
+REPEAT
+   Passes ← Passes + 1
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Names[i] > Names[i + 1] THEN   // strings compare by character code
+         tempName ← Names[i]
+         Names[i] ← Names[i + 1]
+         Names[i + 1] ← tempName
+         tempScore ← Scores[i]
+         Scores[i] ← Scores[i + 1]
+         Scores[i + 1] ← tempScore
+         Swaps ← Swaps + 1
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0
+
+FOR i ← 1 TO 4
+   OUTPUT Names[i], " ", Scores[i]
+NEXT i
+OUTPUT Swaps, " swaps over ", Passes, " passes"
+`},
+  'rv-bug': {lang: 'ps', file: 'Spot the bug: swap without temp', input: '', start: 0, code:
+`// This bubble sort has ONE bug. Step through and watch a value vanish.
+DECLARE Marks : ARRAY[1:4] OF INTEGER
+DECLARE i, Top, temp : INTEGER
+DECLARE NoSwaps : BOOLEAN
+
+Marks[1] ← 3
+Marks[2] ← 9
+Marks[3] ← 4
+Marks[4] ← 7
+Top ← 4
+REPEAT
+   NoSwaps ← TRUE
+   FOR i ← 1 TO Top - 1
+      IF Marks[i] < Marks[i + 1] THEN
+         temp ← Marks[i]
+         Marks[i] ← Marks[i + 1]
+         Marks[i + 1] ← Marks[i]      // BUG: should be Marks[i + 1] ← temp
+         NoSwaps ← FALSE
+      ENDIF
+   NEXT i
+   Top ← Top - 1
+UNTIL NoSwaps = TRUE OR Top = 0
+
+FOR i ← 1 TO 4
+   OUTPUT Marks[i]
+NEXT i
+`},
+  'rv-mystery': {lang: 'ps', file: 'What does this algorithm do? (Q5)', input: '', start: 0, code:
+`DECLARE A : ARRAY[1:5] OF INTEGER
+DECLARE i, n, First, Count : INTEGER
+
+// Mystery A on [1, 2, 3, 4]
+A[1] ← 1
+A[2] ← 2
+A[3] ← 3
+A[4] ← 4
+n ← 4
+First ← A[1]
+FOR i ← 1 TO n - 1
+   A[i] ← A[i + 1]
+NEXT i
+A[n] ← First
+OUTPUT "Mystery A: ", A[1], " ", A[2], " ", A[3], " ", A[4]
+
+// Mystery B on [3, 9, 4, 7, 1]
+A[1] ← 3
+A[2] ← 9
+A[3] ← 4
+A[4] ← 7
+A[5] ← 1
+n ← 5
+Count ← 0
+FOR i ← 1 TO n - 1
+   IF A[i] > A[i + 1] THEN
+      Count ← Count + 1
+   ENDIF
+NEXT i
+OUTPUT "Mystery B: ", Count
+`},
+  'rv-issorted': {lang: 'ps', file: 'IsSorted function (A6)', input: '', start: 0, code:
+`DECLARE Data : ARRAY[1:4] OF INTEGER
+DECLARE i : INTEGER
+
+FUNCTION IsSorted(n : INTEGER) RETURNS BOOLEAN
+   FOR i ← 1 TO n - 1
+      IF Data[i] > Data[i + 1] THEN
+         RETURN FALSE
+      ENDIF
+   NEXT i
+   RETURN TRUE               // after the loop, never inside it
+ENDFUNCTION
+
+Data[1] ← 1
+Data[2] ← 3
+Data[3] ← 3
+Data[4] ← 8
+OUTPUT "[1, 3, 3, 8]: ", IsSorted(4)
+
+Data[1] ← 1
+Data[2] ← 5
+Data[3] ← 2
+OUTPUT "[1, 5, 2]: ", IsSorted(3)
+
+Data[1] ← 7
+OUTPUT "[7]: ", IsSorted(1)
+`},
+  'rv-numloop': {lang: 'ps', file: 'Trace table: Num and Total', input: '', start: 0, code:
+`DECLARE Num, Total : INTEGER
+
+Num ← 5
+Total ← 0
+WHILE Num > 0
+   Total ← Total + Num
+   Num ← Num - 2
+ENDWHILE
+OUTPUT Total
+`},
+  'rv-digits': {lang: 'ps', file: 'Digit sum with DIV and MOD', input: '4721\n', start: 0, code:
+`DECLARE Number, Digit, Sum : INTEGER
+
+INPUT Number
+Sum ← 0
+WHILE Number > 0
+   Digit ← Number MOD 10        // last digit
+   Sum ← Sum + Digit
+   Number ← Number DIV 10       // chop the last digit off
+ENDWHILE
+OUTPUT Sum
+`},
+  'rv-chart': {lang: 'ps', file: 'Structure chart to code', input: '105\n72\n', start: 0, code:
+`// ProcessResults calls GetMark (1), CalcGrade (2), ShowResult (3)
+DECLARE M : INTEGER
+DECLARE G : STRING
+
+FUNCTION GetMark() RETURNS INTEGER
+   DECLARE Mark : INTEGER
+   REPEAT
+      INPUT Mark
+   UNTIL Mark >= 0 AND Mark <= 100
+   RETURN Mark
+ENDFUNCTION
+
+FUNCTION CalcGrade(Mark : INTEGER) RETURNS STRING
+   IF Mark >= 70 THEN
+      RETURN "A"
+   ENDIF
+   IF Mark >= 50 THEN
+      RETURN "B"
+   ENDIF
+   RETURN "C"
+ENDFUNCTION
+
+PROCEDURE ShowResult(Mark : INTEGER, Grade : STRING)
+   OUTPUT "Mark: ", Mark, " Grade: ", Grade
+ENDPROCEDURE
+
+// main program (the top box)
+M ← GetMark()
+G ← CalcGrade(M)
+CALL ShowResult(M, G)
+`},
+  'rv-functions': {lang: 'ps', file: 'Functions and RETURN', input: '', start: 0, code:
+`DECLARE Result : REAL
+
+FUNCTION IsEven(Num : INTEGER) RETURNS BOOLEAN
+   RETURN Num MOD 2 = 0
+ENDFUNCTION
+
+FUNCTION Average(A : REAL, B : REAL) RETURNS REAL
+   RETURN (A + B) / 2
+ENDFUNCTION
+
+FUNCTION Grade(Mark : INTEGER) RETURNS CHAR
+   IF Mark >= 70 THEN
+      RETURN 'A'             // stops here: later lines never run
+   ENDIF
+   IF Mark >= 50 THEN
+      RETURN 'B'
+   ENDIF
+   RETURN 'C'                 // the default, so every path returns
+ENDFUNCTION
+
+IF IsEven(14) THEN
+   OUTPUT "14 is even"
+ENDIF
+Result ← Average(8, 5)
+OUTPUT Result
+OUTPUT Grade(72), Grade(55), Grade(30)
+`},
+  'rv-strings': {lang: 'ps', file: 'String functions', input: '', start: 0, code:
+`DECLARE Word : STRING
+
+Word ← "COMPUTER"             // positions start at 1, not 0
+OUTPUT LENGTH(Word)
+OUTPUT LEFT(Word, 3)
+OUTPUT RIGHT(Word, 2)
+OUTPUT MID(Word, 4, 3)
+OUTPUT ASC('A')
+OUTPUT CHR(66)
+OUTPUT UCASE("abc")
+OUTPUT "Hello" & "World"
+`},
+  'rv-linked': {lang: 'ps', file: 'Linked list in two arrays', input: '', start: 0, code:
+`DECLARE Data : ARRAY[0:5] OF STRING
+DECLARE Pointer : ARRAY[0:5] OF INTEGER
+DECLARE StartPointer, FreePointer, New, Current : INTEGER
+DECLARE Line : STRING
+
+PROCEDURE Traverse(Label : STRING)
+   Line ← Label
+   Current ← StartPointer
+   WHILE Current <> -1
+      Line ← Line & " " & Data[Current]
+      Current ← Pointer[Current]
+   ENDWHILE
+   OUTPUT Line
+ENDPROCEDURE
+
+Data[0] ← "Ali"
+Pointer[0] ← 1
+Data[1] ← "Bob"
+Pointer[1] ← 2
+Data[2] ← "Dan"
+Pointer[2] ← -1
+Pointer[3] ← 4                // free list: 3 → 4 → 5 → null
+Pointer[4] ← 5
+Pointer[5] ← -1
+StartPointer ← 0
+FreePointer ← 3
+CALL Traverse("Start:")
+
+// Insert "Cat" after Bob (index 1)
+New ← FreePointer
+FreePointer ← Pointer[New]
+Data[New] ← "Cat"
+Pointer[New] ← Pointer[1]      // new node's pointer FIRST
+Pointer[1] ← New               // THEN Bob points to Cat
+CALL Traverse("After insert:")
+
+// Delete Bob: Ali (index 0) points past him, his slot joins the free list
+Pointer[0] ← Pointer[1]
+Pointer[1] ← FreePointer
+FreePointer ← 1
+CALL Traverse("After delete:")
+`}
+};
+const HINTS = {
+  EOFError: 'The program asked for more input than the Input box has lines. Put one value per line in the Input box.',
+  ValueError: 'A value could not be used here, for example letters typed for an INTEGER, or a start position of 0 for MID.',
+  IndexError: 'An index went outside the array. Check the loop bounds against the bounds in the DECLARE line.',
+  StepLimit: 'This usually means an endless loop: check that the loop variable changes and the condition can become FALSE.',
+  NameError: 'A name is used before it has a value, or it is misspelled. Names are case-sensitive, so Total and total are different.',
+  TypeError: 'A value of the wrong type was used, for example a STRING where an INTEGER was declared. NUM_TO_STR, STR_TO_NUM and INT convert between types.',
+  ZeroDivisionError: 'The program divided by zero. Check the divisor before dividing.',
+  ConstantError: 'A CONSTANT keeps the value it is given. Use a variable if it needs to change.',
+  FileError: 'Open the file with OPENFILE … FOR READ (or WRITE) before reading or writing it.',
+  RecursionError: 'A FUNCTION or PROCEDURE kept calling itself. Check the base case that stops the recursion.',
+  Translate: 'Check the spelling of the keywords, that assignment uses ←, and that every IF, FOR, WHILE, REPEAT and CASE is closed.'
+};
+const ELABEL = {EOFError: 'Ran out of input', ValueError: 'Value error', IndexError: 'Index out of range', NameError: 'Unknown name', TypeError: 'Type error', ZeroDivisionError: 'Division by zero', ConstantError: 'Constant changed', FileError: 'File error', RecursionError: 'Too many nested calls', Translate: 'Could not read this line'};
+
+/* ---------- line helpers ---------- */
+const PKW = /^(DECLARE|CONSTANT|INPUT|OUTPUT|PRINT|IF|THEN|ELSE|ENDIF|CASE|OTHERWISE|ENDCASE|FOR|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|RETURN|CALL|OPENFILE|READFILE|WRITEFILE|CLOSEFILE|TYPE|ENDTYPE)\b/i;
+const ENDS = {IF: 'ENDIF', CASE: 'ENDCASE', CLAUSE: 'ENDCASE', FOR: 'NEXT', WHILE: 'ENDWHILE', REPEAT: 'UNTIL', PROC: 'ENDPROCEDURE', FUNC: 'ENDFUNCTION'};
+
+function splitTop(s, ch){
+  const parts = []; let depth = 0, q = null, cur = '';
+  for (const c of s){
+    if (q){ cur += c; if (c === q) q = null; continue; }
+    if (c === '"' || c === "'"){ q = c; cur += c; continue; }
+    if ('([{'.includes(c)) depth++;
+    if (')]}'.includes(c)) depth--;
+    if (c === ch && depth === 0){ parts.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  parts.push(cur.trim());
+  return parts;
+}
+function stripComment(s){
+  let q = null;
+  for (let i = 0; i < s.length; i++){
+    const c = s[i];
+    if (q){ if (c === q) q = null; continue; }
+    if (c === '"' || c === "'"){ q = c; continue; }
+    if (c === '/' && s[i + 1] === '/') return s.slice(0, i);
+  }
+  return s;
+}
+/*ENGINE*/
+/* ---------- CIE 9618 pseudocode engine: parse to a tree, then run it and record every step ---------- */
+const MAX_STEPS = 5000;
+class Real { constructor(v){ this.v = v; } }
+const mkFill = d => typeof d === 'function' ? d : () => d;
+class Arr1 { constructor(lo, hi, d, base){ this.lo = lo; this.hi = hi; this.base = base; this.data = Array.from({length: hi - lo + 1}, mkFill(d)); } }
+class Rec { constructor(type, fields){ this.type = type; this.ty = new Map(fields); this.f = new Map(fields.map(([n, ft]) => [n, DEFV[ft]()])); } }
+class Arr2 {
+  constructor(l1, h1, l2, h2, d, base){
+    Object.assign(this, {l1, h1, l2, h2, base});
+    this.rows = Array.from({length: h1 - l1 + 1}, () => Array.from({length: h2 - l2 + 1}, mkFill(d)));
+  }
+}
+class PErr { constructor(type, msg){ this.type = type; this.msg = msg; } }
+class Ret { constructor(v){ this.v = v; } }
+const NONE = {none: true};
+const E = (type, msg) => new PErr(type, msg);
+const isNum = x => typeof x === 'number' || x instanceof Real;
+const nv = x => x instanceof Real ? x.v : x;
+const isArr = x => x instanceof Arr1 || x instanceof Arr2;
+const fmtReal = v => Math.abs(v) >= 1e16 ? v.toExponential() : Number.isInteger(v) ? v.toFixed(1) : String(v);
+const tname = x => x === NONE ? 'nothing' : typeof x === 'boolean' ? 'BOOLEAN' : typeof x === 'number' ? 'INTEGER' : x instanceof Real ? 'REAL' : typeof x === 'string' ? 'STRING' : isArr(x) ? 'ARRAY' : x instanceof Rec ? x.type : '?';
+const shortS = (s, n) => s.length <= n ? s : s.slice(0, n - 1) + '…';
+function str(x){
+  if (typeof x === 'boolean') return x ? 'TRUE' : 'FALSE';
+  if (x instanceof Real) return fmtReal(x.v);
+  if (typeof x === 'number' || typeof x === 'string') return String(x);
+  if (x instanceof Arr1) return '[' + x.data.map(cr).join(', ') + ']';
+  if (x instanceof Arr2) return '[' + x.rows.map(r => '[' + r.map(cr).join(', ') + ']').join(', ') + ']';
+  if (x instanceof Rec) return '{' + [...x.f.values()].map(cr).join(', ') + '}';
+  return 'None';
+}
+const cr = x => typeof x === 'string' ? '"' + x + '"' : str(x);
+const desc = x => isArr(x) ? 'an ARRAY' : x === NONE ? 'nothing' : `${tname(x)} ${shortS(cr(x), 24)}`;
+function enc(v, ty){
+  if (v instanceof Arr1) return {t: 'seq', k: 'array', y: `ARRAY[${v.lo}:${v.hi}]`, n: v.data.length, lo: v.lo, items: v.data.slice(0, 40).map(x => enc(x)), more: Math.max(0, v.data.length - 40)};
+  if (v instanceof Arr2) return {t: 'grid', y: `ARRAY[${v.l1}:${v.h1}, ${v.l2}:${v.h2}]${v.base && !DEFV[v.base] && v.base !== 'ARRAY' ? ' OF ' + v.base : ''}`, l1: v.l1, l2: v.l2, rows: v.rows.slice(0, 12).map(r => r.slice(0, 12).map(x => shortS(cr(x), x instanceof Rec ? 40 : 14)))};
+  if (v instanceof Rec) return {t: 'dict', y: v.type, n: v.f.size, items: [...v.f].map(([k, x]) => [k, enc(x, v.ty.get(k))]), more: 0};
+  if (v === NONE) return {t: 'p', y: 'NoneType', r: 'None'};
+  return {t: 'p', y: ty === 'CHAR' || ty === 'DATE' ? ty : tname(v), r: shortS(cr(v), 100)};
+}
+const DEFV = {INTEGER: () => 0, REAL: () => new Real(0), STRING: () => '', CHAR: () => '', DATE: () => '', BOOLEAN: () => false};
+const INT_RX = /^\s*[+-]?\d+\s*$/, REAL_RX = /^\s*[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?\s*$/;
+function auto(s){
+  const t = s.trim();
+  if (INT_RX.test(t)) return parseInt(t, 10);
+  if (REAL_RX.test(t)) return new Real(parseFloat(t));
+  if (/^(TRUE|FALSE)$/i.test(t)) return t.toUpperCase() === 'TRUE';
+  return s;
+}
+
+/* expressions */
+const XKW = new Set(['AND', 'OR', 'NOT', 'MOD', 'DIV', 'TRUE', 'FALSE']);
+const CMP = ['=', '<>', '<', '>', '<=', '>='];
+function lex(s){
+  const T = []; let i = 0, m;
+  while (i < s.length){
+    const c = s[i], rest = s.slice(i);
+    if (/\s/.test(c)){ i++; continue; }
+    if (c === '"' || c === "'" || c === '“' || c === '”'){
+      const close = c === '“' ? '”' : c, j = s.indexOf(close, i + 1);
+      if (j < 0) throw `the text ${rest} has no closing ${close}`;
+      T.push({t: 'str', v: s.slice(i + 1, j)}); i = j + 1; continue;
+    }
+    if ((m = /^(\d+\.\d+|\d+)/.exec(rest))){ T.push({t: 'num', v: m[1].includes('.') ? new Real(parseFloat(m[1])) : parseInt(m[1], 10)}); i += m[1].length; continue; }
+    if ((m = /^[A-Za-z_]\w*/.exec(rest))){ const U = m[0].toUpperCase(); T.push(XKW.has(U) ? {t: 'kw', v: U} : {t: 'id', v: m[0]}); i += m[0].length; continue; }
+    const two = s.slice(i, i + 2);
+    if (['<=', '>=', '<>', '==', '!='].includes(two)){ T.push({t: 'op', v: two === '==' ? '=' : two === '!=' ? '<>' : two}); i += 2; continue; }
+    if ('+-*/&=<>()[],.'.includes(c)){ T.push({t: 'op', v: c}); i++; continue; }
+    if (c === '←') throw 'an expression cannot contain ←';
+    throw `the character ${c} is not understood here`;
+  }
+  return T;
+}
+function parseExpr(s){
+  let T, p = 0;
+  try { T = lex(s); } catch (m){ throw {msg: m}; }
+  if (!T.length) throw {msg: 'an expression is missing'};
+  const src = s.trim();
+  const op = v => T[p] && T[p].t === 'op' && T[p].v === v;
+  const kw = v => T[p] && T[p].t === 'kw' && T[p].v === v;
+  const bad = () => { const t = T[p]; throw {msg: t ? `${t.t === 'str' ? '"' + t.v + '"' : t.t === 'num' ? str(t.v) : t.v} was not expected in  ${src}` : `the expression  ${src}  ends too early`}; };
+  const expect = v => { if (!op(v)){ if (!T[p]) throw {msg: `a ${v} is missing in  ${src}`}; bad(); } p++; };
+  const or = () => { let a = and(); while (kw('OR')){ p++; a = {k: 'or', a, b: and()}; } return a; };
+  const and = () => { let a = not(); while (kw('AND')){ p++; a = {k: 'and', a, b: not()}; } return a; };
+  const not = () => { if (kw('NOT')){ p++; return {k: 'not', a: not()}; } return cmp(); };
+  const cmp = () => {
+    const xs = [add()], ops = [];
+    while (T[p] && T[p].t === 'op' && CMP.includes(T[p].v)){ ops.push(T[p++].v); xs.push(add()); }
+    return ops.length ? {k: 'cmp', ops, xs} : xs[0];
+  };
+  const add = () => { let a = mul(); while (op('+') || op('-') || op('&')){ const o = T[p++].v; a = {k: 'bin', op: o, a, b: mul()}; } return a; };
+  const mul = () => { let a = un(); while (op('*') || op('/') || kw('MOD') || kw('DIV')){ const o = T[p++].v; a = {k: 'bin', op: o, a, b: un()}; } return a; };
+  const un = () => { if (op('-')){ p++; return {k: 'neg', a: un()}; } if (op('+')){ p++; return un(); } return prim(); };
+  const args = () => { p++; const a = []; if (op(')')){ p++; return a; } a.push(or()); while (op(',')){ p++; a.push(or()); } expect(')'); return a; };
+  function prim(){
+    const t = T[p];
+    if (!t) bad();
+    p++;
+    if (t.t === 'num' || t.t === 'str') return {k: 'lit', v: t.v};
+    if (t.t === 'kw'){
+      if (t.v === 'TRUE' || t.v === 'FALSE') return {k: 'lit', v: t.v === 'TRUE'};
+      if ((t.v === 'MOD' || t.v === 'DIV') && op('(')) return {k: 'call', name: t.v, args: args()};
+    }
+    if (t.t === 'op' && t.v === '('){ const e = or(); expect(')'); return e; }
+    if (t.t === 'id'){
+      if (op('(')) return {k: 'call', name: t.v, args: args()};
+      let node = {k: 'var', name: t.v};
+      if (op('[')){ p++; const ix = [or()]; while (op(',')){ p++; ix.push(or()); } expect(']'); node = {k: 'idx', name: t.v, ix}; }
+      while (op('.')){ p++; const f = T[p]; if (!f || f.t !== 'id') throw {msg: `a field name must follow the dot in  ${src}`}; p++; node = {k: 'fld', obj: node, f: f.v}; }
+      return node;
+    }
+    p--; bad();
+  }
+  const e = or();
+  if (p < T.length) bad();
+  return e;
+}
+
+/* statements */
+function parse(src){
+  const lines = src.replace(/\r/g, '').split('\n');
+  const prog = {body: [], procs: new Map(), types: new Map()};
+  let tyBlock = null;
+  const B = [];
+  let body = prog.body, ln = 0;
+  const fail = msg => { throw {line: ln, msg}; };
+  const X = s => { try { return parseExpr(s); } catch (e){ if (e && e.msg) fail(e.msg); throw e; } };
+  const topB = () => B[B.length - 1];
+  const need = (word, ...types) => { const t = topB(); if (!t || !types.includes(t.t)) fail(t ? `${word} found, but ${ENDS[t.t]} was expected first (for line ${t.ln})` : `${word} has no matching opening statement`); return t; };
+  const add = s => { s.line = ln; body.push(s); return s; };
+  const openB = (t, node, inner, extra) => { B.push(Object.assign({t, node, ln, outer: body}, extra)); body = inner; };
+  const closeB = () => { const b = B.pop(); body = b.outer; return b; };
+  const proc = () => B.find(b => b.t === 'PROC' || b.t === 'FUNC');
+  const target = s => {
+    s = s.trim();
+    if (!/^[A-Za-z_]\w*(\s*\[.+?\])?(\s*\.\s*[A-Za-z_]\w*)*$/.test(s)) fail(`"${s}" is not something that can be given a value`);
+    return X(s);
+  };
+  const caseTop = () => { const t = topB(); return t && t.t === 'CASE' ? t : null; };
+  const caseConds = list => splitTop(list, ',').map(q => { const r = q.match(/^(.+?)\s+TO\s+(.+)$/i); return r ? {lo: X(r[1]), hi: X(r[2])} : {v: X(q)}; });
+  function clause(conds, rest){
+    const c = caseTop();
+    if (c.done) fail('nothing can follow OTHERWISE inside a CASE');
+    const cl = {conds, body: [], line: ln};
+    if (conds) c.node.clauses.push(cl); else { c.node.other = cl; c.done = true; }
+    c.inClause = true; body = cl.body;
+    if (rest && rest.trim()) stmt(rest.trim());
+  }
+  function stmt(t){
+    let m;
+    t = t.replace(/^END\s+(IF|WHILE|CASE|PROCEDURE|FUNCTION)$/i, 'END$1');
+    t = t.replace(/^([A-Za-z_]\w*(?:\s*\[[^\]]*\])?(?:\s*\.\s*[A-Za-z_]\w*)*)\s*<-\s*/, '$1 ← ');
+    if (tyBlock){
+      if (/^ENDTYPE$/i.test(t)){ if (!tyBlock.fields.length) fail('a TYPE needs at least one  DECLARE Field : TYPE  line'); prog.types.set(tyBlock.name, tyBlock.fields); tyBlock = null; return; }
+      const fm = t.match(/^DECLARE\s+(.+?)\s*:\s*(\w+)$/i);
+      if (!fm) fail('inside TYPE … ENDTYPE each line must look like  DECLARE FieldName : STRING');
+      const ft = fm[2].toUpperCase();
+      if (!DEFV[ft]) fail(`a field must be INTEGER, REAL, STRING, CHAR, BOOLEAN or DATE, not ${fm[2]}. Is ENDTYPE missing above this line?`);
+      for (const n of fm[1].split(',').map(x => x.trim())){
+        if (!/^[A-Za-z_]\w*$/.test(n)) fail(`"${n}" is not a valid field name`);
+        if (tyBlock.fields.some(f => f[0] === n)) fail(`${n} is declared twice in TYPE ${tyBlock.name}`);
+        tyBlock.fields.push([n, ft]);
+      }
+      return;
+    }
+    if ((m = t.match(/^TYPE\s+([A-Za-z_]\w*)$/i))){
+      if (B.length) fail('TYPE must not be inside another block');
+      if (prog.types.has(m[1]) || DEFV[m[1].toUpperCase()]) fail(`the type ${m[1]} is already defined`);
+      tyBlock = {name: m[1], fields: [], ln}; return;
+    }
+    if (/^ENDTYPE$/i.test(t)) fail('ENDTYPE has no matching TYPE');
+    const c = caseTop();
+    if (/^OTHERWISE\b/i.test(t)){ if (!c) fail('OTHERWISE is only allowed inside CASE'); return clause(null, t.replace(/^OTHERWISE\s*:?\s*/i, '')); }
+    if (c && !PKW.test(t)){
+      const parts = splitTop(t, ':');
+      if (parts.length > 1 && !parts[0].includes('←')) return clause(caseConds(parts[0]), parts.slice(1).join(':'));
+    }
+    if (c && !c.inClause && !/^ENDCASE$/i.test(t)) fail('inside CASE, each option must look like  value : statement');
+    if ((m = t.match(/^DECLARE\s+(.+?)\s*:\s*(.+)$/i))){
+      const names = m[1].split(',').map(x => x.trim());
+      if (names.some(n => !/^[A-Za-z_]\w*$/.test(n))) fail('DECLARE needs plain names, like  DECLARE Total : INTEGER');
+      const ty = m[2].trim();
+      const am = ty.match(/^ARRAY\s*\[(.+)\]\s*OF\s+(\w+)$/i);
+      if (am){
+        const base = DEFV[am[2].toUpperCase()] ? am[2].toUpperCase() : am[2];
+        if (!DEFV[base] && !prog.types.has(base)) fail(`unknown type ${am[2]}: define a record with TYPE … ENDTYPE before using it`);
+        const dims = splitTop(am[1], ',').map(x => splitTop(x, ':'));
+        if (dims.some(x => x.length !== 2)) fail('array bounds look like  ARRAY[1:10] OF INTEGER');
+        if (dims.length > 2) fail('only 1D and 2D arrays are supported');
+        return add({k: 'decl', names, base, dims: dims.map(d => d.map(X))});
+      }
+      const base = DEFV[ty.toUpperCase()] ? ty.toUpperCase() : ty;
+      if (!DEFV[base] && !prog.types.has(base)) fail(`the type ${ty} is not defined: define a record with TYPE … ENDTYPE before using it`);
+      return add({k: 'decl', names, base});
+    }
+    if ((m = t.match(/^CONSTANT\s+([A-Za-z_]\w*)\s*(?:=|←|<-)\s*(.+)$/i))) return add({k: 'const', name: m[1], e: X(m[2])});
+    if ((m = t.match(/^(?:OUTPUT|PRINT)\s+(.+)$/i))) return add({k: 'out', es: splitTop(m[1], ',').map(X)});
+    if ((m = t.match(/^INPUT\s+(.+)$/i))) return add({k: 'in', tg: target(m[1])});
+    if ((m = t.match(/^IF\s+(.+?)(?:\s+THEN)?$/i))){ const n = add({k: 'if', c: X(m[1]), then: [], els: null}); return openB('IF', n, n.then); }
+    if (/^THEN$/i.test(t)){ need('THEN', 'IF'); return; }
+    if (/^ELSE$/i.test(t)){
+      const b = need('ELSE', 'IF');
+      if (b.node.els) fail('this IF already has an ELSE');
+      b.node.els = []; body = b.node.els; return;
+    }
+    if (/^ENDIF$/i.test(t)){ need('ENDIF', 'IF'); closeB(); return; }
+    if ((m = t.match(/^CASE\s+OF\s+(.+)$/i))){ const n = add({k: 'case', e: X(m[1]), clauses: [], other: null}); return openB('CASE', n, [], {inClause: false}); }
+    if (/^ENDCASE$/i.test(t)){ need('ENDCASE', 'CASE'); closeB(); return; }
+    if ((m = t.match(/^FOR\s+([A-Za-z_]\w*)\s*(?:←|<-|=)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i))){
+      const n = add({k: 'for', v: m[1], a: X(m[2]), b: X(m[3]), s: m[4] ? X(m[4]) : null, body: []});
+      return openB('FOR', n, n.body);
+    }
+    if (/^NEXT\b/i.test(t)){ need('NEXT', 'FOR'); closeB(); return; }
+    if ((m = t.match(/^WHILE\s+(.+?)(?:\s+DO)?$/i))){ const n = add({k: 'while', c: X(m[1]), body: []}); return openB('WHILE', n, n.body); }
+    if (/^ENDWHILE$/i.test(t)){ need('ENDWHILE', 'WHILE'); closeB(); return; }
+    if (/^REPEAT$/i.test(t)){ const n = add({k: 'repeat', body: []}); return openB('REPEAT', n, n.body); }
+    if ((m = t.match(/^UNTIL\s+(.+)$/i))){ const b = need('UNTIL', 'REPEAT'); b.node.c = X(m[1]); b.node.untilLine = ln; closeB(); return; }
+    if ((m = t.match(/^(PROCEDURE|FUNCTION)\s+([A-Za-z_]\w*)\s*(?:\((.*)\))?(?:\s+RETURNS\s+(\w+))?$/i))){
+      const isFunc = m[1].toUpperCase() === 'FUNCTION';
+      if (B.length) fail(`${m[1].toUpperCase()} must not be inside another block`);
+      if (prog.procs.has(m[2])) fail(`${m[2]} is defined twice`);
+      if (isFunc && !m[4]) fail('a FUNCTION needs RETURNS and a type, like  FUNCTION Square(N : INTEGER) RETURNS INTEGER');
+      let byref = false;
+      const params = m[3] && m[3].trim() ? splitTop(m[3], ',').map(q => {
+        let x = q.trim(); const r = x.match(/^(BYREF|BYVAL)\s+/i);
+        if (r){ byref = r[1].toUpperCase() === 'BYREF'; x = x.slice(r[0].length); }
+        const [name, ty] = x.split(':').map(y => y.trim());
+        if (!/^[A-Za-z_]\w*$/.test(name || '')) fail(`"${q.trim()}" is not a parameter; write it like  Mark : INTEGER`);
+        const T = (ty || '').toUpperCase();
+        return {name, byref, ty: DEFV[T] ? T : null};
+      }) : [];
+      const n = {name: m[2], params, body: [], isFunc, line: ln, rty: m[4] ? m[4].toUpperCase() : null};
+      prog.procs.set(m[2], n);
+      return openB(isFunc ? 'FUNC' : 'PROC', n, n.body);
+    }
+    if (/^ENDPROCEDURE$/i.test(t)){ need('ENDPROCEDURE', 'PROC').node.endLine = ln; closeB(); return; }
+    if (/^ENDFUNCTION$/i.test(t)){ need('ENDFUNCTION', 'FUNC').node.endLine = ln; closeB(); return; }
+    if ((m = t.match(/^RETURN\b\s*(.*)$/i))){
+      const p = proc();
+      if (!p) fail('RETURN is only allowed inside a FUNCTION or PROCEDURE');
+      if (p.t === 'FUNC' && !m[1].trim()) fail('RETURN in a FUNCTION needs a value to give back');
+      if (p.t === 'PROC' && m[1].trim()) fail('a PROCEDURE cannot RETURN a value; make it a FUNCTION');
+      return add({k: 'ret', e: m[1].trim() ? X(m[1]) : null});
+    }
+    if ((m = t.match(/^CALL\s+([A-Za-z_]\w*)\s*(?:\((.*)\))?$/i))) return add({k: 'call', name: m[1], args: m[2] && m[2].trim() ? splitTop(m[2], ',').map(X) : []});
+    if ((m = t.match(/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i))) return add({k: 'open', f: X(m[1]), mode: m[2].toUpperCase()});
+    if ((m = t.match(/^READFILE\s+(.+?)\s*,\s*(.+)$/i))) return add({k: 'read', f: X(m[1]), tg: target(m[2])});
+    if ((m = t.match(/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i))) return add({k: 'write', f: X(m[1]), e: X(m[2])});
+    if ((m = t.match(/^CLOSEFILE\s+(.+)$/i))) return add({k: 'close', f: X(m[1])});
+    const as = splitTop(t, '←');
+    if (as.length === 2) return add({k: 'set', tg: target(as[0]), e: X(as[1])});
+    if (PKW.test(t)) fail(`this ${t.split(/\s/)[0].toUpperCase()} statement is not written the way the tracer expects`);
+    if (/^[A-Za-z_]\w*\s*\(/.test(t)) fail('a PROCEDURE is run with CALL, like  CALL ' + t + ' ; a FUNCTION result must be stored or used');
+    fail('this line is not a statement the tracer recognises (assignment uses ←)');
+  }
+  for (let i = 0; i < lines.length; i++){
+    ln = i + 1;
+    const t = stripComment(lines[i]).trim();
+    if (!t) continue;
+    try { stmt(t); }
+    catch (e){ if (e && e.msg) throw {line: e.line || ln, msg: e.msg}; throw e; }
+  }
+  if (tyBlock){ ln = tyBlock.ln; fail(`TYPE ${tyBlock.name} is never closed with ENDTYPE`); }
+  if (B.length){ const b = B[B.length - 1]; ln = b.ln; fail(`the block opened here is never closed with ${ENDS[b.t]}`); }
+  return prog;
+}
+
+/* running */
+function execute(prog, stdinText){
+  const steps = [];
+  const G = {n: 'Global', vars: new Map(), ty: new Map(), consts: new Set()};
+  const stack = [G];
+  const inLines = String(stdinText || '').replace(/\r/g, '').split('\n');
+  if (inLines[inLines.length - 1] === '') inLines.pop();
+  const files = new Map();
+  let out = '', line = null, inPos = 0;
+  const cur = () => stack[stack.length - 1];
+  const frameVars = f => [...f.vars].map(([k, v]) => [k, enc(v, f.ty.get(k))]);
+  const snap = () => stack.map(f => ({n: f.n, v: frameVars(f)}));
+  function step(l, e = 'line', rv){
+    if (steps.length >= MAX_STEPS) throw {stop: true};
+    line = l;
+    const s = {l, f: snap(), o: out.length, e};
+    if (rv !== undefined) s.rv = enc(rv);
+    steps.push(s);
+  }
+  const owner = name => { const f = cur(); return f.vars.has(name) ? f : G.vars.has(name) ? G : f; };
+  function get(name){
+    const f = cur();
+    if (f.vars.has(name)) return f.vars.get(name);
+    if (G.vars.has(name)) return G.vars.get(name);
+    const p = prog.procs.get(name);
+    if (p) throw E('TypeError', `${name} is a ${p.isFunc ? 'FUNCTION' : 'PROCEDURE'}, not a variable${p.isFunc ? `; call it with brackets, like ${name}(…)` : ''}`);
+    throw E('NameError', `${name} has no value yet`);
+  }
+  function fit(ty, v, what){
+    if (!ty) return v;
+    if (ty === 'ARRAY'){ if (isArr(v)) return v; }
+    else if (isArr(v)) throw E('TypeError', `${what} was declared ${ty}, so a whole array cannot be stored in it`);
+    else if (ty === 'INTEGER'){
+      if (typeof v === 'number') return v;
+      if (v instanceof Real) throw E('TypeError', `${what} was declared INTEGER, but this value is REAL ${fmtReal(v.v)}. / always gives a REAL: use DIV for whole-number division, or INT( ) to drop the fraction`);
+    }
+    else if (ty === 'REAL'){ if (typeof v === 'number') return new Real(v); if (v instanceof Real) return v; }
+    else if (ty === 'CHAR'){ if (typeof v === 'string'){ if (v.length === 1) return v; throw E('TypeError', `${what} was declared CHAR, so it holds exactly one character, not "${shortS(v, 20)}"`); } }
+    else if (ty === 'STRING' || ty === 'DATE'){ if (typeof v === 'string') return v; }
+    else if (ty === 'BOOLEAN'){ if (typeof v === 'boolean') return v; }
+    else if (prog.types.has(ty)){ if (v instanceof Rec && v.type === ty) return v; }
+    else return v;
+    throw E('TypeError', `${what} was declared ${ty}, so it cannot hold ${desc(v)}${typeof v === 'number' || v instanceof Real ? '. NUM_TO_STR turns a number into a STRING' : ''}`);
+  }
+  function checkIndex(i){
+    if (typeof i !== 'number') throw E('IndexError', `an array index must be an INTEGER, not ${desc(i)}`);
+  }
+  function slot(name, ix){
+    const a = get(name);
+    if (a instanceof Arr1){
+      if (ix.length !== 1) throw E('IndexError', `${name} is a 1D array, so it takes one index, like ${name}[i]`);
+      const i = ix[0]; checkIndex(i);
+      if (i < a.lo || i > a.hi) throw E('IndexError', `${name}[${i}] does not exist: the bounds are [${a.lo}:${a.hi}]`);
+      return {row: a.data, k: i - a.lo, a, label: `${name}[${i}]`};
+    }
+    if (a instanceof Arr2){
+      if (ix.length !== 2) throw E('IndexError', `${name} is a 2D array, so it needs two indexes, like ${name}[i, j]`);
+      const [i, j] = ix; checkIndex(i); checkIndex(j);
+      if (i < a.l1 || i > a.h1 || j < a.l2 || j > a.h2) throw E('IndexError', `${name}[${i}, ${j}] does not exist: the bounds are [${a.l1}:${a.h1}, ${a.l2}:${a.h2}]`);
+      return {row: a.rows[i - a.l1], k: j - a.l2, a, label: `${name}[${i}, ${j}]`};
+    }
+    throw E('TypeError', `${name} is not an array, so it cannot be indexed with [ ]`);
+  }
+  function setVarIn(f, name, v){
+    if (f.consts.has(name)) throw E('ConstantError', `${name} is a CONSTANT, so it cannot be changed`);
+    f.vars.set(name, fit(f.ty.get(name), v, name));
+  }
+  function refOf(n){
+    if (n.k === 'var') return {f: owner(n.name), name: n.name};
+    if (n.k === 'idx') return {slot: slot(n.name, n.ix.map(ev))};
+    return null;
+  }
+  function writeRef(r, v){
+    if (r.slot){ r.slot.row[r.slot.k] = fit(r.slot.a.base, v, r.slot.label); return; }
+    setVarIn(r.f, r.name, v);
+  }
+  const make = base => DEFV[base] || (() => new Rec(base, prog.types.get(base)));
+  const lab = n => n.k === 'var' ? n.name : n.k === 'idx' ? n.name + '[…]' : n.k === 'fld' ? lab(n.obj) + '.' + n.f : 'this value';
+  function recOf(n){
+    const o = ev(n.obj);
+    if (!(o instanceof Rec)) throw E('TypeError', `${lab(n.obj)} is not a record, so it has no field ${n.f}`);
+    if (!o.f.has(n.f)) throw E('NameError', `the record type ${o.type} has no field called ${n.f}`);
+    return o;
+  }
+  function assign(tg, v){
+    if (tg.k === 'fld'){ const o = recOf(tg); o.f.set(tg.f, fit(o.ty.get(tg.f), v, lab(tg))); return; }
+    if (tg.k === 'var') return setVarIn(owner(tg.name), tg.name, v);
+    const s = slot(tg.name, tg.ix.map(ev));
+    s.row[s.k] = fit(s.a.base, v, s.label);
+  }
+  const targetType = tg => tg.k === 'fld' ? recOf(tg).ty.get(tg.f) : tg.k === 'var' ? owner(tg.name).ty.get(tg.name) : (() => { const a = cur().vars.get(tg.name) ?? G.vars.get(tg.name); return a && a.base; })();
+  function convertIn(tg, txt, what){
+    const ty = targetType(tg);
+    if (!ty) return auto(txt);
+    if (ty === 'STRING' || ty === 'CHAR' || ty === 'DATE') return txt;
+    if (ty === 'INTEGER'){ if (INT_RX.test(txt)) return parseInt(txt, 10); throw E('ValueError', `${what} expected an INTEGER but got "${shortS(txt, 30)}"`); }
+    if (ty === 'REAL'){ if (REAL_RX.test(txt)) return new Real(parseFloat(txt)); throw E('ValueError', `${what} expected a REAL number but got "${shortS(txt, 30)}"`); }
+    if (ty === 'BOOLEAN'){ if (/^\s*(TRUE|FALSE)\s*$/i.test(txt)) return txt.trim().toUpperCase() === 'TRUE'; throw E('ValueError', `${what} expected TRUE or FALSE but got "${shortS(txt, 30)}"`); }
+    return auto(txt);
+  }
+  const needBool = (v, what) => { if (typeof v !== 'boolean') throw E('TypeError', `${what} needs a condition that is TRUE or FALSE, but this one gives ${desc(v)}`); return v; };
+  const needStr = (v, fn) => { if (typeof v !== 'string') throw E('TypeError', `${fn} needs a STRING, not ${desc(v)}`); return v; };
+  const needInt = (v, fn) => { if (typeof v !== 'number') throw E('TypeError', `${fn} needs an INTEGER here, not ${desc(v)}`); return v; };
+  const needNum = (v, fn) => { if (!isNum(v)) throw E('TypeError', `${fn} needs a number, not ${desc(v)}`); return v; };
+  function arith(o, a, b){
+    if (o === '&'){
+      if (typeof a === 'string' && typeof b === 'string') return a + b;
+      throw E('TypeError', `& joins two STRINGs, but it was given ${desc(a)} and ${desc(b)}. NUM_TO_STR turns a number into a STRING`);
+    }
+    if (o === '+' && typeof a === 'string' && typeof b === 'string') return a + b;
+    if (!isNum(a) || !isNum(b)) throw E('TypeError', `${o} needs two numbers, but it was given ${desc(a)} and ${desc(b)}${o === '+' ? '. Use & to join STRINGs' : ''}`);
+    const real = a instanceof Real || b instanceof Real, x = nv(a), y = nv(b);
+    const R = v => real ? new Real(v) : v;
+    if ((o === '/' || o === 'DIV' || o === 'MOD') && y === 0) throw E('ZeroDivisionError', `${o} by zero`);
+    switch (o){
+      case '+': return R(x + y);
+      case '-': return R(x - y);
+      case '*': return R(x * y);
+      case '/': return new Real(x / y);
+      case 'DIV': return R(Math.floor(x / y));
+      case 'MOD': return R(x - y * Math.floor(x / y));
+    }
+  }
+  function compare(o, a, b){
+    if (o === '=' || o === '<>'){ const eq = isNum(a) && isNum(b) ? nv(a) === nv(b) : a === b; return o === '=' ? eq : !eq; }
+    if (!((isNum(a) && isNum(b)) || (typeof a === 'string' && typeof b === 'string'))) throw E('TypeError', `${o} cannot compare ${desc(a)} with ${desc(b)}`);
+    const x = nv(a), y = nv(b);
+    return o === '<' ? x < y : o === '>' ? x > y : o === '<=' ? x <= y : x >= y;
+  }
+  const BI = {
+    LENGTH: [1, ([s]) => { if (s instanceof Arr1) return s.data.length; return needStr(s, 'LENGTH').length; }],
+    LEFT: [2, ([s, n]) => needStr(s, 'LEFT').slice(0, Math.max(0, needInt(n, 'LEFT')))],
+    RIGHT: [2, ([s, n]) => { needStr(s, 'RIGHT'); needInt(n, 'RIGHT'); return n > 0 ? s.slice(Math.max(0, s.length - n)) : ''; }],
+    MID: [3, ([s, x, n]) => { needStr(s, 'MID'); needInt(x, 'MID'); needInt(n, 'MID'); if (x < 1) throw E('ValueError', 'MID counts positions from 1, so the start must be 1 or more'); return s.substr(x - 1, Math.max(0, n)); }],
+    LCASE: [1, ([s]) => needStr(s, 'LCASE').toLowerCase()],
+    UCASE: [1, ([s]) => needStr(s, 'UCASE').toUpperCase()],
+    TO_LOWER: [1, ([s]) => needStr(s, 'TO_LOWER').toLowerCase()],
+    TO_UPPER: [1, ([s]) => needStr(s, 'TO_UPPER').toUpperCase()],
+    NUM_TO_STR: [1, ([x]) => str(needNum(x, 'NUM_TO_STR'))],
+    STR_TO_NUM: [1, ([s]) => { const v = auto(needStr(s, 'STR_TO_NUM')); if (!isNum(v)) throw E('ValueError', `STR_TO_NUM could not read "${shortS(s, 30)}" as a number`); return v; }],
+    IS_NUM: [1, ([s]) => isNum(auto(needStr(s, 'IS_NUM')))],
+    ASC: [1, ([c]) => { needStr(c, 'ASC'); if (c.length !== 1) throw E('TypeError', `ASC needs a single character, not "${shortS(c, 20)}"`); return c.charCodeAt(0); }],
+    CHR: [1, ([n]) => String.fromCharCode(needInt(n, 'CHR'))],
+    INT: [1, ([x]) => { if (isNum(x)) return Math.trunc(nv(x)); if (typeof x === 'string' && INT_RX.test(x)) return parseInt(x, 10); throw E('ValueError', `INT could not turn ${desc(x)} into an INTEGER`); }],
+    RAND: [1, ([x]) => new Real(Math.random() * nv(needNum(x, 'RAND')))],
+    ROUND: [2, ([x, d]) => { needNum(x, 'ROUND'); needInt(d, 'ROUND'); const f = 10 ** d; return new Real(Math.round(nv(x) * f) / f); }],
+    MOD: [2, ([a, b]) => arith('MOD', a, b)],
+    DIV: [2, ([a, b]) => arith('DIV', a, b)],
+    EOF: [1, ([f]) => { const h = files.get(str(f)); return !h || !h.read || h.pos >= h.lines.length; }]
+  };
+  function callNamed(name, argNodes, asStmt){
+    const p = prog.procs.get(name);
+    if (p){
+      if (!p.isFunc && !asStmt) throw E('TypeError', `${name} is a PROCEDURE, so it gives back no value. Run it on its own line with CALL ${name}(…)`);
+      return callProc(p, argNodes);
+    }
+    const b = BI[name.toUpperCase()];
+    if (b){
+      if (argNodes.length !== b[0]) throw E('TypeError', `${name.toUpperCase()} takes ${b[0]} value${b[0] === 1 ? '' : 's'} in brackets, but was given ${argNodes.length}`);
+      return b[1](argNodes.map(ev));
+    }
+    if (cur().vars.has(name) || G.vars.has(name)) throw E('TypeError', `${name} is a variable, not a FUNCTION or PROCEDURE`);
+    throw E('NameError', `there is no PROCEDURE or FUNCTION called ${name}`);
+  }
+  function callProc(p, argNodes){
+    if (argNodes.length !== p.params.length) throw E('TypeError', `${p.name} needs ${p.params.length} value${p.params.length === 1 ? '' : 's'} in brackets, but was given ${argNodes.length}`);
+    const vals = argNodes.map(ev);
+    const refs = p.params.map((q, i) => q.byref ? refOf(argNodes[i]) : null);
+    if (stack.length > 150) throw E('RecursionError', 'too many calls inside calls (more than 150 deep)');
+    const F = {n: p.name, vars: new Map(), ty: new Map(), consts: new Set()};
+    p.params.forEach((q, i) => { if (q.ty) F.ty.set(q.name, q.ty); F.vars.set(q.name, fit(q.ty, vals[i], `${p.name}'s parameter ${q.name}`)); });
+    const saved = line;
+    stack.push(F);
+    let rv = NONE;
+    try {
+      execBlock(p.body);
+      if (p.isFunc){ line = p.endLine; throw E('TypeError', `FUNCTION ${p.name} reached ENDFUNCTION without a RETURN`); }
+      step(p.endLine, 'return', NONE);
+    } catch (e){
+      if (!(e instanceof Ret)) throw e;
+      rv = e.v;
+    }
+    stack.pop();
+    refs.forEach((r, i) => { if (r) writeRef(r, F.vars.get(p.params[i].name)); });
+    line = saved;
+    if (p.isFunc && p.rty) rv = fit(p.rty, rv, `the value ${p.name} returns`);
+    return rv;
+  }
+  function ev(n){
+    switch (n.k){
+      case 'lit': return n.v;
+      case 'var': return get(n.name);
+      case 'idx': { const s = slot(n.name, n.ix.map(ev)); return s.row[s.k]; }
+      case 'fld': return recOf(n).f.get(n.f);
+      case 'call': { const v = callNamed(n.name, n.args, false); return v; }
+      case 'neg': { const a = needNum(ev(n.a), 'A minus sign'); return a instanceof Real ? new Real(-a.v) : -a; }
+      case 'not': return !needBool(ev(n.a), 'NOT');
+      case 'and': return needBool(ev(n.a), 'AND') ? needBool(ev(n.b), 'AND') : false;
+      case 'or': return needBool(ev(n.a), 'OR') ? true : needBool(ev(n.b), 'OR');
+      case 'cmp': {
+        let a = ev(n.xs[0]);
+        for (let i = 0; i < n.ops.length; i++){ const b = ev(n.xs[i + 1]); if (!compare(n.ops[i], a, b)) return false; a = b; }
+        return true;
+      }
+      case 'bin': return arith(n.op, ev(n.a), ev(n.b));
+    }
+    throw E('TypeError', 'this expression could not be worked out');
+  }
+  const execBlock = list => { for (const s of list) exec(s); };
+  const fname = v => str(v);
+  function exec(s){
+    switch (s.k){
+      case 'decl': {
+        step(s.line);
+        const f = cur();
+        for (const name of s.names){
+          let v;
+          if (s.dims){
+            const b = s.dims.map(d => d.map(x => { const y = ev(x); if (typeof y !== 'number') throw E('TypeError', `array bounds must be INTEGERs, not ${desc(y)}`); return y; }));
+            if (b.some(([lo, hi]) => hi < lo)) throw E('ValueError', 'an upper bound is below its lower bound');
+            if (b.reduce((n, [lo, hi]) => n * (hi - lo + 1), 1) > 100000) throw E('ValueError', 'this array is too big to trace (over 100,000 elements)');
+            v = b.length === 1 ? new Arr1(b[0][0], b[0][1], make(s.base), s.base) : new Arr2(b[0][0], b[0][1], b[1][0], b[1][1], make(s.base), s.base);
+            f.ty.set(name, 'ARRAY');
+          } else { v = make(s.base)(); f.ty.set(name, s.base); }
+          f.consts.delete(name);
+          f.vars.set(name, v);
+        }
+        return;
+      }
+      case 'const': { step(s.line); const v = ev(s.e), f = cur(); f.ty.delete(s.name); f.vars.set(s.name, v); f.consts.add(s.name); return; }
+      case 'set': step(s.line); return assign(s.tg, ev(s.e));
+      case 'out': { step(s.line); const parts = s.es.map(ev); out += parts.map(str).join('') + '\n'; return; }
+      case 'in': {
+        step(s.line);
+        if (inPos >= inLines.length) throw E('EOFError', 'INPUT ran out of lines in the Input box');
+        return assign(s.tg, convertIn(s.tg, inLines[inPos++], 'INPUT'));
+      }
+      case 'if': step(s.line); if (needBool(ev(s.c), 'IF')) execBlock(s.then); else if (s.els) execBlock(s.els); return;
+      case 'case': {
+        step(s.line);
+        const v = ev(s.e);
+        for (const cl of s.clauses){
+          step(cl.line);
+          if (cl.conds.some(c => c.v ? compare('=', v, ev(c.v)) : compare('<=', ev(c.lo), v) && compare('<=', v, ev(c.hi)))){ execBlock(cl.body); return; }
+        }
+        if (s.other){ step(s.other.line); execBlock(s.other.body); }
+        return;
+      }
+      case 'for': {
+        step(s.line);
+        const num = (x, w) => { const y = ev(x); if (!isNum(y)) throw E('TypeError', `the FOR loop's ${w} must be a number, not ${desc(y)}`); return Math.trunc(nv(y)); };
+        const a = num(s.a, 'start'), b = num(s.b, 'end'), st = s.s ? num(s.s, 'STEP') : 1;
+        if (st === 0) throw E('ValueError', 'STEP cannot be 0');
+        let first = true;
+        for (let i = a; st > 0 ? i <= b : i >= b; i += st){
+          if (!first) step(s.line);
+          first = false;
+          assign({k: 'var', name: s.v}, i);
+          execBlock(s.body);
+        }
+        if (!first) step(s.line);
+        return;
+      }
+      case 'while': for (;;){ step(s.line); if (!needBool(ev(s.c), 'WHILE')) return; execBlock(s.body); }
+      case 'repeat': for (;;){ execBlock(s.body); step(s.untilLine); if (needBool(ev(s.c), 'UNTIL')) return; }
+      case 'call': step(s.line); callNamed(s.name, s.args, true); return;
+      case 'ret': { step(s.line); const v = s.e ? ev(s.e) : NONE; step(s.line, 'return', v); throw new Ret(v); }
+      case 'open': { step(s.line); const f = fname(ev(s.f)); files.set(f, s.mode === 'READ' ? {read: true, lines: inLines, pos: 0} : {write: true}); return; }
+      case 'read': {
+        step(s.line);
+        const name = fname(ev(s.f)), h = files.get(name);
+        if (!h || !h.read) throw E('FileError', `the file ${name} is not open FOR READ`);
+        if (h.pos >= h.lines.length) throw E('EOFError', `READFILE went past the end of ${name}`);
+        return assign(s.tg, convertIn(s.tg, h.lines[h.pos++], 'READFILE'));
+      }
+      case 'write': {
+        step(s.line);
+        const name = fname(ev(s.f)), h = files.get(name);
+        if (!h || !h.write) throw E('FileError', `the file ${name} is not open FOR WRITE or APPEND`);
+        out += str(ev(s.e)) + '\n'; return;
+      }
+      case 'close': step(s.line); files.delete(fname(ev(s.f))); return;
+    }
+  }
+  let err = null;
+  try { execBlock(prog.body); }
+  catch (e){
+    if (e && e.stop) err = {type: 'StepLimit', msg: `Stopped after ${MAX_STEPS.toLocaleString()} steps.`, line: steps.length ? steps[steps.length - 1].l : null};
+    else if (e instanceof PErr) err = {type: e.type, msg: e.msg, line};
+    else if (e instanceof RangeError) err = {type: 'RecursionError', msg: 'too many calls inside calls', line};
+    else throw e;
+  }
+  const fin = err && steps.length ? steps[steps.length - 1].f : [{n: 'Global', v: frameVars(G)}];
+  steps.push({l: err ? err.line : null, f: fin, o: out.length, e: err ? 'err' : 'done'});
+  return {steps, out, err, files: [], limit: MAX_STEPS};
+}
+/*END ENGINE*/
+
+/* ---------- page ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return JSON.parse(localStorage.getItem('pv-tracer:'+k))}catch(e){return null}}, set(k,v){try{localStorage.setItem('pv-tracer:'+k, JSON.stringify(v))}catch(e){}}};
+const S = {key: 'ps-stack', lang: 'ps', code: '', steps: [], out: '', err: null, files: [], i: 0, mode: 'trace', timer: null};
+const RX_PY = /(#.*$)|('(?:[^'\\]|\\.)*'?|"(?:[^"\\]|\\.)*"?)|\b(def|for|in|if|elif|else|while|return|import|from|and|or|not|break|continue|True|False|None|with|as|lambda|pass|global|class|try|except|is)\b|\b(\d+)\b/g;
+const RX_PS = /(\/\/.*$)|('[^']*'?|"[^"]*"?)|\b(DECLARE|CONSTANT|ARRAY|OF|INTEGER|REAL|STRING|CHAR|BOOLEAN|DATE|IF|THEN|ELSE|ENDIF|CASE|OTHERWISE|ENDCASE|FOR|TO|STEP|NEXT|WHILE|DO|ENDWHILE|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|RETURNS|RETURN|CALL|INPUT|OUTPUT|PRINT|AND|OR|NOT|MOD|DIV|TRUE|FALSE|BYREF|BYVAL|OPENFILE|READFILE|WRITEFILE|CLOSEFILE|READ|WRITE|APPEND)\b|\b(\d+)\b/g;
+function hl(line){
+  let o = '', last = 0;
+  line.replace(S.lang === 'ps' ? RX_PS : RX_PY, (m, c, s, k, n, at) => {
+    o += esc(line.slice(last, at));
+    o += `<span class="${c ? 'c' : s ? 's' : k ? 'k' : 'n'}">${esc(m)}</span>`;
+    last = at + m.length; return m;
+  });
+  return o + esc(line.slice(last));
+}
+function drawCode(){
+  const lines = S.code.replace(/\n$/, '').split('\n');
+  $('codeview').innerHTML = lines.map((t, j) => `<div class="ln" role="listitem" data-n="${j+1}"><span class="no">${j+1}</span><span class="cnt"></span><code>${hl(t) || ' '}</code></div>`).join('');
+}
+
+function toStr(e){
+  if (!e) return '';
+  if (e.t === 'p') return e.r;
+  if (e.t === 'grid') return '[' + e.rows.map(r => '[' + r.join(', ') + ']').join(', ') + ']';
+  if (e.t === 'dict') return '{' + e.items.map(([k, v]) => k + ': ' + toStr(v)).join(', ') + (e.more ? ', …' : '') + '}';
+  const [a, b] = e.k === 'tuple' ? ['(', ')'] : e.k === 'set' ? ['{', '}'] : ['[', ']'];
+  return a + e.items.map(toStr).join(', ') + (e.k === 'tuple' && e.n === 1 ? ',' : '') + (e.more ? ', …' : '') + b;
+}
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const J = x => JSON.stringify(x);
+
+function valHTML(e, pe){
+  if (e.t === 'p') return `<div class="big">${esc(e.r)}</div>`;
+  if (e.t === 'grid'){
+    const head = '<tr><th></th>' + (e.rows[0] || []).map((_, j) => `<th>${e.l2 + j}</th>`).join('') + '</tr>';
+    const body = e.rows.map((r, i) => `<tr><th>${e.l1 + i}</th>${r.map((c, j) => {
+      const ch = pe && pe.t === 'grid' && pe.rows[i] && pe.rows[i][j] !== c;
+      return `<td class="${ch ? 'chg' : ''}">${esc(c)}</td>`;
+    }).join('')}</tr>`).join('');
+    return `<div class="gridwrap"><table class="grid">${head}${body}</table></div>`;
+  }
+  const same = pe && pe.t === e.t;
+  const cells = e.items.map((x, j) => {
+    const v = e.t === 'dict' ? x[1] : x, lab = e.t === 'dict' ? x[0] : (e.k === 'set' ? '' : (e.lo || 0) + j);
+    const pv = same ? (e.t === 'dict' ? (pe.items.find(y => y[0] === x[0]) || [])[1] : pe.items[j]) : null;
+    const ch = same && J(pv) !== J(v);
+    return `<div class="cell${ch ? ' chg' : ''}"><span class="cv">${esc(clip(toStr(v), 40))}</span><span class="ix">${esc(lab)}</span></div>`;
+  }).join('');
+  return `<div class="cells">${cells || '<span class="empty">empty</span>'}${e.more ? `<span class="more">+${e.more} more</span>` : ''}</div>`;
+}
+const tyLabel = e => e.t === 'p' || e.t === 'grid' ? e.y : `${e.y} · ${e.n} item${e.n === 1 ? '' : 's'}`;
+const findFrame = (step, name) => step ? step.f.find(f => f.n === name) : null;
+
+function diff(p, s){
+  const out = [];
+  for (const fr of s.f){
+    const pf = findFrame(p, fr.n), pm = new Map(pf ? pf.v : []);
+    for (const [k, v] of fr.v){
+      if (!pm.has(k)) out.push(`<b>${esc(k)}</b> = ${esc(clip(toStr(v), 34))} (new)`);
+      else if (J(pm.get(k)) !== J(v)) out.push(`<b>${esc(k)}</b> ${esc(clip(toStr(pm.get(k)), 24))} → ${esc(clip(toStr(v), 24))}`);
+    }
+  }
+  return out;
+}
+function whatText(i){
+  const s = S.steps[i], p = S.steps[i - 1], fn = f => (f.f.length ? f.f[f.f.length - 1].n : 'Global');
+  let t = '';
+  if (!p) t = s.e === 'line' ? `Start. Line ${s.l} runs first.` : '';
+  else if (s.e === 'err' && p.l === s.l) t = '';
+  else {
+    const ch = diff(p, s), printed = S.out.slice(p.o, s.o);
+    t = p.e === 'return' ? `Back from <b>${esc(fn(p))}</b>` : `Line ${p.l} ran`;
+    t += ch.length ? ': ' + ch.join(', ') + '.' : (p.e === 'return' ? '.' : ', no variable changed.');
+    if (printed) t += ` Output <b>${esc(clip(printed.replace(/\n/g, '⏎'), 40))}</b>.`;
+  }
+  if (s.e === 'line' && p) t += ` Next: line ${s.l}.`;
+  if (s.e === 'return'){
+    const r = toStr(s.rv);
+    t += r === 'None' ? ` <b>${esc(fn(s))}</b> finishes and control goes back to where it was called.` : ` <b>${esc(fn(s))}</b> returns ${esc(clip(r, 30))}.`;
+  }
+  if (s.e === 'done') t += ' Finished.';
+  if (s.e === 'err' && S.err){
+    const e = S.err;
+    const label = ELABEL[e.type] || e.type;
+    const msg = e.type === 'StepLimit' ? e.msg : label + (e.line ? ' on line ' + e.line : '') + ': ' + e.msg;
+    t += ` <span class="e">${esc(/[.!?]$/.test(msg) ? msg : msg + '.')}</span>${HINTS[e.type] ? `<span class="hint">${esc(HINTS[e.type])}</span>` : ''}`;
+  }
+  return t.trim();
+}
+
+function render(){
+  const n = S.steps.length, i = S.i, s = S.steps[i];
+  $('slider').max = Math.max(0, n - 1); $('slider').value = i;
+  $('count').textContent = n ? `Step ${i + 1} of ${n}` : 'Step 0 of 0';
+  for (const b of ['first', 'prev']) $(b).disabled = !n || i === 0;
+  for (const b of ['next', 'last', 'play']) $(b).disabled = !n || i >= n - 1;
+  if (!s) return;
+  const counts = {};
+  for (let j = 0; j < i; j++) if (S.steps[j].e === 'line') counts[S.steps[j].l] = (counts[S.steps[j].l] || 0) + 1;
+  const prevL = i > 0 && S.steps[i - 1].e === 'line' ? S.steps[i - 1].l : null;
+  let curEl = null;
+  for (const el of $('codeview').children){
+    const ln = +el.dataset.n;
+    el.querySelector('.cnt').textContent = counts[ln] ? '×' + counts[ln] : '';
+    const cur = (s.e === 'line' || s.e === 'return') && s.l === ln;
+    el.classList.toggle('cur', cur);
+    el.classList.toggle('bad', s.e === 'err' && s.l === ln);
+    el.classList.toggle('prev', !cur && prevL === ln);
+    if (cur || (s.e === 'err' && s.l === ln)) curEl = el;
+  }
+  if (curEl){
+    const c = $('codeview'), top = curEl.offsetTop;
+    if (top < c.scrollTop + 8 || top > c.scrollTop + c.clientHeight - 40) c.scrollTop = top - c.clientHeight / 3;
+  }
+  $('what').innerHTML = whatText(i);
+  const p = S.steps[i - 1];
+  const frames = s.f.filter(f => !(f.n === 'Global' && !f.v.length && s.f.length > 1)).slice().reverse();
+  $('frames').innerHTML = frames.map(f => {
+    const pf = findFrame(p, f.n), pm = new Map(pf ? pf.v : []);
+    const rows = f.v.map(([k, v]) => {
+      const cls = !p ? '' : !pm.has(k) ? ' new' : J(pm.get(k)) !== J(v) ? ' chg' : '';
+      return `<div class="var${cls}"><div class="vn">${esc(k)}<span class="ty">${esc(tyLabel(v))}</span></div>${valHTML(v, pm.get(k))}</div>`;
+    }).join('');
+    const title = f.n === 'Global' ? (S.lang === 'ps' ? 'Main program variables' : 'Global variables') : f.n.startsWith('<') ? esc(f.n) + ' variables' : `Inside ${esc(f.n)}`;
+    return `<div class="frame"><h3>${title}</h3>${rows ? `<div class="vars">${rows}</div>` : '<p class="none">No variables yet.</p>'}</div>`;
+  }).join('') + (s.e === 'return' && toStr(s.rv) !== 'None' ? `<div class="frame"><h3>Return value</h3><div class="vars"><div class="var chg"><div class="vn">${esc(s.f[s.f.length - 1].n)}</div>${valHTML(s.rv)}</div></div></div>` : '');
+  $('out').textContent = S.out.slice(0, s.o) || ' ';
+  const lines = S.steps.filter(x => x.e === 'line').length;
+  $('total').textContent = `This run executed ${lines.toLocaleString()} lines${S.err && S.err.type === 'StepLimit' ? ' before it was stopped' : ''}.`;
+}
+
+function go(i){ S.i = Math.max(0, Math.min(S.steps.length - 1, i)); render(); }
+function stop(){ clearInterval(S.timer); S.timer = null; $('playicon').setAttribute('d', 'M7 5v14l12-7z'); $('play').setAttribute('aria-label', 'Play'); }
+function play(){
+  if (S.timer) return stop();
+  if (S.i >= S.steps.length - 1) return;
+  $('playicon').setAttribute('d', 'M6 5h4v14H6zM14 5h4v14h-4z'); $('play').setAttribute('aria-label', 'Pause');
+  S.timer = setInterval(() => { if (S.i >= S.steps.length - 1) return stop(); go(S.i + 1); }, 420);
+}
+function setMode(m){
+  S.mode = m;
+  $('editor').hidden = m !== 'edit'; $('codeview').hidden = m === 'edit';
+  $('edit').textContent = m === 'edit' ? 'Done editing' : 'Edit code';
+  if (m === 'edit'){ $('editor').value = S.code; $('editor').focus(); }
+}
+function labels(){
+  if (S.lang === 'ps'){ $('inname').textContent = '(read by INPUT and READFILE, one value per line)'; $('outname').textContent = '(OUTPUT)'; return; }
+  const r = S.files.find(f => f[0] === 'r'), w = S.files.find(f => f[0] === 'w');
+  $('inname').textContent = r ? `(stands in for ${r[1]})` : '(read by input())';
+  $('outname').textContent = w ? `(written to ${w[1]})` : '(printed)';
+}
+function status(t, warn){ $('status').textContent = t; $('status').classList.toggle('w', !!warn); }
+
+function run(startAt){
+  stop();
+  if (S.mode === 'edit'){ S.code = $('editor').value; drawCode(); setMode('trace'); }
+  store.set(S.key, {code: S.code, input: $('stdin').value});
+  let prog;
+  try { prog = parse(S.code); }
+  catch (e){
+    if (!e || !e.msg) throw e;
+    S.steps = [{l: e.line, f: [], o: 0, e: 'err'}]; S.out = ''; S.err = {type: 'Translate', msg: e.msg, line: e.line};
+    status('Could not read this line', true); labels(); go(0); return;
+  }
+  let r;
+  try { r = execute(prog, $('stdin').value); }
+  catch (e){
+    S.steps = []; status('Something went wrong', true);
+    $('what').innerHTML = `<span class="e">The tracer hit a problem it did not expect: ${esc(e && e.message || e)}</span>`;
+    return;
+  }
+  Object.assign(S, {steps: r.steps, out: r.out, err: r.err, files: r.files});
+  labels();
+  status(r.err ? (r.err.type === 'StepLimit' ? 'Stopped after 5,000 steps' : 'Stopped with an error') : 'Traced', !!r.err);
+  go(typeof startAt === 'number' ? startAt : 0);
+}
+function loadPreset(k, auto){
+  stop();
+  S.key = k;
+  const p = PRESETS[k], saved = store.get(k);
+  S.lang = p.lang;
+  S.code = (saved && saved.code) || p.code;
+  $('stdin').value = saved && typeof saved.input === 'string' ? saved.input : p.input;
+  $('fname').textContent = p.file;
+  $('preset').value = k;
+  S.steps = []; S.files = []; S.err = null;
+  setMode('trace'); drawCode(); render(); labels();
+  $('frames').innerHTML = ''; $('out').textContent = ' ';
+  run(auto ? p.start : 0);
+}
+
+$('preset').addEventListener('change', e => { store.set('last', e.target.value); loadPreset(e.target.value, true); });
+$('run').addEventListener('click', () => run(0));
+$('edit').addEventListener('click', () => {
+  if (S.mode === 'edit'){ S.code = $('editor').value; drawCode(); setMode('trace'); run(0); }
+  else setMode('edit');
+});
+$('editor').addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.shiftKey){ e.preventDefault(); const t = e.target; t.setRangeText(S.lang === 'ps' ? '   ' : '    ', t.selectionStart, t.selectionEnd, 'end'); }
+});
+$('editor').addEventListener('input', () => status('Edited: press Run and trace'));
+$('stdin').addEventListener('input', () => status('Input changed: press Run and trace'));
+$('first').addEventListener('click', () => { stop(); go(0); });
+$('prev').addEventListener('click', () => { stop(); go(S.i - 1); });
+$('next').addEventListener('click', () => { stop(); go(S.i + 1); });
+$('last').addEventListener('click', () => { stop(); go(S.steps.length - 1); });
+$('play').addEventListener('click', play);
+$('slider').addEventListener('input', e => { stop(); go(+e.target.value); });
+$('codeview').addEventListener('click', e => {
+  const el = e.target.closest('.ln'); if (!el || !S.steps.length) return;
+  const ln = +el.dataset.n, n = S.steps.length;
+  for (let d = 1; d <= n; d++){
+    const j = (S.i + d) % n;
+    if (S.steps[j].e === 'line' && S.steps[j].l === ln){ stop(); return go(j); }
+  }
+  $('what').innerHTML = `Line ${ln} never runs in this trace.`;
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('textarea,select,input,summary')) return;
+  const m = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+  if (m){ e.preventDefault(); stop(); go(S.i + m); }
+  else if (e.key === 'Home'){ e.preventDefault(); stop(); go(0); }
+  else if (e.key === 'End'){ e.preventDefault(); stop(); go(S.steps.length - 1); }
+  else if (e.key === ' ' && !e.target.closest('button')){ e.preventDefault(); play(); }
+});
+window.addEventListener('message', e => {
+  if (e.source !== window.parent || window.parent === window) return;
+  const d = e.data || {};
+  if ('theme' in d){ if (d.theme === 'dark' || d.theme === 'light') document.documentElement.setAttribute('data-theme', d.theme); else document.documentElement.removeAttribute('data-theme'); }
+  if (d.preset && PRESETS[d.preset]){ store.set('last', d.preset); loadPreset(d.preset, false); }
+});
+
+const first = store.get('last');
+loadPreset(first && PRESETS[first] ? first : 'ps-stack', true);
+}
+</script>
+</body>
+</html>
